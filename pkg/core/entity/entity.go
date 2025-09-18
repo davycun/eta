@@ -1,10 +1,11 @@
 package entity
 
 import (
+	"strings"
+
 	"github.com/davycun/eta/pkg/common/dorm"
 	"github.com/davycun/eta/pkg/common/dorm/ctype"
 	"github.com/davycun/eta/pkg/common/utils"
-	"strings"
 )
 
 const (
@@ -112,8 +113,8 @@ func (b BaseEntity) ParentIdsName() string {
 type BaseEdgeEntity struct {
 	BaseEntity
 	//TODO nebula property
-	FromId string `json:"from_id,omitempty" redis:"from" gorm:"type:varchar(255);index;column:from_id;<-:create;not null;comment:关联实体起点ID" binding:"required" es:"type:keyword"`
-	ToId   string `json:"to_id,omitempty" redis:"to" gorm:"type:varchar(255);index;column:to_id;<-create;not null;comment:关联实体终点ID"  binding:"required" es:"type:keyword"`
+	FromId string `json:"from_id,omitempty" redis:"from" gorm:"type:varchar(255);index;column:from_id;not null;comment:关联实体起点ID" binding:"required" es:"type:keyword"`
+	ToId   string `json:"to_id,omitempty" redis:"to" gorm:"type:varchar(255);index;column:to_id;not null;comment:关联实体终点ID"  binding:"required" es:"type:keyword"`
 	Rank   int    `json:"rank,omitempty" gorm:"-:all" es:"ignore"`
 }
 
