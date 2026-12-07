@@ -2,6 +2,10 @@ package loader
 
 import (
 	"fmt"
+	"reflect"
+	"strings"
+	"sync"
+
 	"github.com/davycun/eta/pkg/common/cache"
 	"github.com/davycun/eta/pkg/common/dorm"
 	"github.com/davycun/eta/pkg/common/dorm/filter"
@@ -10,9 +14,6 @@ import (
 	"github.com/davycun/eta/pkg/core/builder"
 	"github.com/davycun/eta/pkg/core/entity"
 	"gorm.io/gorm"
-	"reflect"
-	"strings"
-	"sync"
 )
 
 const (
@@ -47,6 +48,7 @@ func NewCacheLoader[T, V any](tbName string, cacheKey string, cols ...string) *C
 			tableName: tbName,
 			idColumn:  entity.IdDbName,
 		},
+		extraKey2Key: make(map[string]string, 0),
 	}
 	cache.AddAfterDel(c.receiveDelKeyFromRedis)
 	return c

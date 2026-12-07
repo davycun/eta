@@ -4,12 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/davycun/eta/pkg/common/broker"
-	"github.com/davycun/eta/pkg/common/config"
-	"github.com/davycun/eta/pkg/common/global"
-	"github.com/davycun/eta/pkg/common/logger"
-	"github.com/davycun/eta/pkg/common/monitor"
-	"github.com/davycun/eta/pkg/common/utils"
 	"log"
 	"net/http"
 	"os"
@@ -18,6 +12,13 @@ import (
 	"sync"
 	"syscall"
 	"time"
+
+	"github.com/davycun/eta/pkg/common/broker"
+	"github.com/davycun/eta/pkg/common/config"
+	"github.com/davycun/eta/pkg/common/global"
+	"github.com/davycun/eta/pkg/common/logger"
+	"github.com/davycun/eta/pkg/common/monitor"
+	"github.com/davycun/eta/pkg/common/utils"
 )
 
 func startServer(app *global.Application) {
@@ -39,7 +40,7 @@ func startServer(app *global.Application) {
 	go watchSignal(app, server, &wg)
 	tip(cfg)
 	if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		log.Fatalf(fmt.Sprintf("server start error: %s", err.Error()))
+		log.Fatalf("server start error: %s", err.Error())
 	}
 	wg.Wait()
 }

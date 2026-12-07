@@ -2,6 +2,8 @@ package middleware
 
 import (
 	"fmt"
+	"strings"
+
 	"github.com/davycun/eta/pkg/common/ctx"
 	"github.com/davycun/eta/pkg/common/errs"
 	"github.com/davycun/eta/pkg/common/logger"
@@ -12,7 +14,6 @@ import (
 	"github.com/davycun/eta/pkg/module/setting"
 	"github.com/davycun/eta/pkg/module/template"
 	"github.com/gin-gonic/gin"
-	"strings"
 )
 
 func LoadTable(c *gin.Context) {
@@ -44,7 +45,6 @@ func parseEntity(c *gin.Context) {
 		return
 	}
 	iface.SetContextEntityConfig(ct, &ec)
-	return
 }
 
 func parseTemplate(c *gin.Context) {
@@ -80,5 +80,4 @@ func parseTemplate(c *gin.Context) {
 	}
 	iface.SetContextEntityConfig(ct, ec)
 	template.SetContextTemplate(ct, &tmpl)
-	return
 }
