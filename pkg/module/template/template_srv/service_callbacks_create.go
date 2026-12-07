@@ -3,6 +3,10 @@ package template_srv
 import (
 	"errors"
 	"fmt"
+	"regexp"
+	"sort"
+	"strings"
+
 	"github.com/davycun/eta/pkg/common/caller"
 	"github.com/davycun/eta/pkg/common/ctx"
 	"github.com/davycun/eta/pkg/common/dorm"
@@ -17,20 +21,17 @@ import (
 	"github.com/davycun/eta/pkg/module/template"
 	"github.com/duke-git/lancet/v2/slice"
 	"gorm.io/gorm"
-	"regexp"
-	"sort"
-	"strings"
 )
 
 func beforeCreateFillField(cfg *hook.SrvConfig, newValues []template.Template) error {
 	regex := regexp.MustCompile(`^[\w\p{Han}]+$`)
-	for i, _ := range newValues {
+	for i := range newValues {
 		t := &newValues[i]
 		tbFields := t.Table.GetFields()
-		for j, _ := range tbFields {
+		for j := range tbFields {
 			f := &tbFields[j]
 			if !regex.MatchString(f.Name) {
-				return errors.New(fmt.Sprintf("field name %s is invalid", f.Name))
+				return fmt.Errorf("field name %s is invalid", f.Name)
 			}
 		}
 		if t.Code == "" {
@@ -104,7 +105,7 @@ func createIndex(db *gorm.DB, p *template.Template) error {
 		indexSql = make([]string, 0, 10)
 	)
 
-	if p.Table.Indexes != nil && len(p.Table.Indexes) > 0 {
+	if len(p.Table.Indexes) > 0 {
 		err := validateIndex(p)
 		if err != nil {
 			return err
@@ -326,11 +327,12 @@ func isSubset(src, target []string) bool {
 func buildCommentSql(db *gorm.DB, tableName, column, comment string) string {
 	var (
 		dbType = dorm.GetDbType(db)
+		scm    = dorm.GetDbSchema(db)
 	)
 	if dbType == dorm.Mysql {
 		return ""
 	}
-	return fmt.Sprintf(` COMMENT ON COLUMN %s IS '%s'`, dorm.Quote(dbType, tableName, column), comment)
+	return fmt.Sprintf(` COMMENT ON COLUMN %s IS '%s'`, dorm.Quote(dbType, scm, tableName, column), comment)
 }
 
 // validateIndex 判断索引字段是否都在表中
