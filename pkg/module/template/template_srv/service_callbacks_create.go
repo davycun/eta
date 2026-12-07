@@ -11,7 +11,7 @@ import (
 	"github.com/davycun/eta/pkg/common/ctx"
 	"github.com/davycun/eta/pkg/common/dorm"
 	"github.com/davycun/eta/pkg/common/dorm/ctype"
-	"github.com/davycun/eta/pkg/common/id/nanoid"
+	"github.com/davycun/eta/pkg/common/global"
 	"github.com/davycun/eta/pkg/core/entity"
 	"github.com/davycun/eta/pkg/core/history"
 	"github.com/davycun/eta/pkg/core/ra"
@@ -35,7 +35,7 @@ func beforeCreateFillField(cfg *hook.SrvConfig, newValues []template.Template) e
 			}
 		}
 		if t.Code == "" {
-			t.Code = nanoid.New()
+			t.Code = global.GenerateIDStr()
 		}
 		if t.Table.TableName == "" {
 			t.Table.TableName = constants.TableTemplatePrefix + t.Code
