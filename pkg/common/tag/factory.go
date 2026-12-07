@@ -72,10 +72,10 @@ func NewEsTag() *Tag {
 	return NewTag(EsTagName, SplitSemicolon, SplitColon)
 }
 func NewDorisTag() *Tag {
-	return NewTag(EsTagName, SplitSemicolon, SplitColon)
+	return NewTag(DorisTagName, SplitSemicolon, SplitColon)
 }
 func NewJsonTag() *Tag {
-	return NewTag(EsTagName, SplitComma, "")
+	return NewTag(JsonTagName, SplitComma, "")
 }
 
 func ParseBindingTag(text string) *Tag {
