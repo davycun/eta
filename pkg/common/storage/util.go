@@ -4,6 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/credentials"
@@ -14,10 +19,6 @@ import (
 	"github.com/duke-git/lancet/v2/convertor"
 	"github.com/gin-gonic/gin"
 	"github.com/speps/go-hashids/v2"
-	"net/url"
-	"strconv"
-	"strings"
-	"time"
 )
 
 var (
@@ -135,7 +136,7 @@ func VerifyLocalPreSignedParam(c *gin.Context, filepath string) (aId, uId string
 	cres := strings.Split(creStr, SEP)
 	if len(cres) != 2 {
 		logger.Warnf("%s 格式错误", ParamKeyCredential)
-		return "", "", errors.New(fmt.Sprintf("%s 格式错误", ParamKeyCredential))
+		return "", "", fmt.Errorf("%s 格式错误", ParamKeyCredential)
 	}
 	appIdStr := cres[0]
 	appId, _ := convertor.ToInt(appIdStr)
@@ -149,7 +150,7 @@ func VerifyLocalPreSignedParam(c *gin.Context, filepath string) (aId, uId string
 	userIds, _ := h.DecodeInt64WithError(userIdStr)
 	if len(userIds) != 1 {
 		logger.Warnf("%s 格式错误", ParamKeyCredential)
-		return "", "", errors.New(fmt.Sprintf("%s 格式错误", ParamKeyCredential))
+		return "", "", fmt.Errorf("%s 格式错误", ParamKeyCredential)
 	}
 	userId := userIds[0]
 	logger.Debugf("storage 本地存储签名. appId:%s, userId:%s", appIdStr, convertor.ToString(userId))

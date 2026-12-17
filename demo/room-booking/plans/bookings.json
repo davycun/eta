@@ -1,0 +1,73 @@
+{
+  "key": "bookings",
+  "purpose": "会议室预约半小时时段，每次预约共用一个 booking_key",
+  "definition": {
+    "namespace": "room_booking",
+    "code": "meeting_slot",
+    "title": "会议室预约半小时时段",
+    "status": "ready",
+    "table": {
+      "fields": [
+        {
+          "name": "room_id",
+          "title": "会议室ID",
+          "type": "string",
+          "comment": "会议室ID",
+          "binding_tag": "required"
+        },
+        {
+          "name": "day",
+          "title": "上海日期",
+          "type": "string",
+          "comment": "上海日期",
+          "binding_tag": "required"
+        },
+        {
+          "name": "slot",
+          "title": "起始分钟",
+          "type": "integer",
+          "comment": "起始分钟",
+          "binding_tag": "required"
+        },
+        {
+          "name": "booking_key",
+          "title": "预约编号",
+          "type": "string",
+          "comment": "预约编号",
+          "binding_tag": "required"
+        },
+        {
+          "name": "subject",
+          "title": "会议主题",
+          "type": "string",
+          "comment": "会议主题",
+          "binding_tag": "required"
+        },
+        {
+          "name": "host",
+          "title": "预约人名称",
+          "type": "string",
+          "comment": "预约人名称",
+          "binding_tag": "required"
+        },
+        {
+          "name": "attendees",
+          "title": "参会人数",
+          "type": "integer",
+          "comment": "参会人数",
+          "binding_tag": "required"
+        }
+      ],
+      "indexes": [
+        {
+          "fields": [
+            "room_id",
+            "day",
+            "slot"
+          ],
+          "class": "UNIQUE"
+        }
+      ]
+    }
+  }
+}
