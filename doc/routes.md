@@ -1,0 +1,71 @@
+# 接口路径索引
+
+[文档首页](guide.md) · [请求与响应](client.md) · [查询参数](api.md)
+
+## 实体路由
+
+按 URL 前缀查找。默认使用 POST，例如 /dict 加 /query 得到 /dict/query。静态实体的注册名可用于组合事务。/data/:code 的 :code 要换成实际模板编码，事务中也使用该编码。
+
+| 前缀 | 实体注册名 | 对应章节 |
+| --- | --- | --- |
+| `/app` | `eta_app` | [应用与成员](app.md) |
+| `/auth2role` | `eta_auth2role` | [数据权限与资源授权](authorize.md) |
+| `/data/:code` | `eta_data` | [动态数据与巡检记录](data.md) |
+| `/department` | `eta_department` | [部门与组织树](dept.md) |
+| `/department_history` | `eta_department_history` | [部门与组织树](dept.md) |
+| `/dict` | `eta_dict` | [数据字典](dict.md) |
+| `/menu` | `eta_menu` | [菜单、页面与功能点](menu.md) |
+| `/optlog` | `eta_optlog` | [操作日志](optlog.md) |
+| `/permission` | `eta_permission` | [数据权限与资源授权](authorize.md) |
+| `/publish` | `eta_publish` | [变更订阅与推送记录](subscribe.md) |
+| `/role` | `eta_role` | [角色与用户关系](role.md) |
+| `/setting` | `eta_setting` | [应用设置](setting.md) |
+| `/sms_target` | `eta_sms_target` | [业务短信与发送记录](sms.md) |
+| `/sms_task` | `eta_sms_task` | [业务短信与发送记录](sms.md) |
+| `/subscriber` | `eta_subscriber` | [变更订阅与推送记录](subscribe.md) |
+| `/task` | `eta_task` | [任务记录与导入导出边界](task.md) |
+| `/template` | `eta_template` | [动态模板设计](template.md) |
+| `/template_history` | `eta_template_history` | [任务记录与导入导出边界](task.md) |
+| `/user` | `eta_user` | [用户与个人中心](user.md) |
+| `/user2app` | `eta_user2app` | [应用与成员](app.md) |
+| `/user2dept` | `eta_user2dept` | [部门与组织树](dept.md) |
+| `/user2role` | `eta_user2role` | [角色与用户关系](role.md) |
+| `/userkey` | `eta_user_key` | [服务端身份管理，普通页面无需调用](login.md) |
+
+/task 和 /template_history 当前使用受限方法注册分支，请先阅读[实现限制](task.md)。/userkey 由服务端管理，前端使用[用户登录](login.md)获取会话。
+
+## 专用接口
+
+下表列出独立注册的常用接口。除特别标记外，路径完整可用，动态参数需替换。具体可用性取决于应用配置、授权和模块初始化。
+
+| 方法 | 路径 | 文档 |
+| --- | --- | --- |
+| GET | `/health` | [前端接入与错误处理](client.md) |
+| POST | `/app/migrate` | [应用迁移与数据库归属](migration.md) |
+| GET | `/authorize/check` | [数据权限与资源授权](authorize.md) |
+| POST | `/cache/scan`、`/cache/set`、`/cache/del` | [缓存管理](cache.md) |
+| GET | `/cache/detail/:key` | [缓存管理](cache.md) |
+| POST | `/captcha/image_code`、`/captcha/sms_code` | [图形验证码与短信登录](captcha.md) |
+| POST | `/department/list` | [部门与组织树](dept.md) |
+| POST | `/dict/list`、`/dict/tree_delete` | [数据字典](dict.md) |
+| 跟随上游 | `/forward/:vendor/*path` | [外部接口转发](forward.md) |
+| POST | `/id_name` | [批量解析名称](namer.md) |
+| POST | `/integration/transaction` | [组合事务](integration.md) |
+| POST | `/menu/list`、`/menu/my_menu` | [菜单、页面与功能点](menu.md) |
+| POST | `/oauth2/login`、`/oauth2/logout` | [登录与会话](login.md) |
+| POST | `/oauth2/login_by_code` | [第三方登录](third.md) |
+| GET | `/oauth2/token_renewal`、`/oauth2/access_token` | [登录与会话](login.md) |
+| POST | `/reload/db2es` | [数据库到 Elasticsearch 的同步](reload.md) |
+| GET、POST | `/security/public_key`、`/crypto/public_key` | [传输加密接口](security.md) |
+| POST | `/security/update_transfer_key` | [传输加密接口](security.md) |
+| POST | `/sms/send_verify_code` | [业务短信与发送记录](sms.md) |
+| POST | `/storage/pre_sign/upload`、`/storage/delete_objects` | [文件与对象存储](storage.md) |
+| GET、POST | `/storage/pre_sign/download`、`/storage/public/pre_sign/download` | [文件与对象存储](storage.md) |
+| GET | `/storage/list_objects` | [文件与对象存储](storage.md) |
+| POST | `/user/list`、`/user/current`、`/user/set_current_dept` | [用户与个人中心](user.md) |
+| POST | `/user/change_passwd`、`/user/change_phone`、`/user/reset_password` | [用户与个人中心](user.md) |
+| GET（可选） | `/ws/push` | [WebSocket 消息（可选）](ws.md) |
+
+文件直传使用预签名返回的地址。业务代码无需手工拼接存储服务的上传下载路径。
+
+来源见[实体清单](../pkg/eta/datin/entity_config.go)、[通用路由](../pkg/core/controller/registry.go)和[模块入口](../pkg/module/init.go)。

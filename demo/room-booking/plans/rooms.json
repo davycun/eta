@@ -1,0 +1,50 @@
+{
+  "key": "rooms",
+  "purpose": "会议室目录",
+  "definition": {
+    "namespace": "room_booking",
+    "code": "meeting_room",
+    "title": "会议室目录",
+    "status": "ready",
+    "table": {
+      "fields": [
+        {
+          "name": "room_name",
+          "title": "会议室名称",
+          "type": "string",
+          "comment": "会议室名称",
+          "binding_tag": "required"
+        },
+        {
+          "name": "floor_label",
+          "title": "楼层",
+          "type": "string",
+          "comment": "楼层",
+          "binding_tag": "required"
+        },
+        {
+          "name": "capacity",
+          "title": "座位数",
+          "type": "integer",
+          "comment": "座位数",
+          "binding_tag": "required"
+        },
+        {
+          "name": "equipment",
+          "title": "设施",
+          "type": "string",
+          "comment": "设施",
+          "binding_tag": "required"
+        }
+      ],
+      "indexes": [
+        {
+          "fields": [
+            "room_name"
+          ],
+          "class": "UNIQUE"
+        }
+      ]
+    }
+  }
+}

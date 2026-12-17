@@ -1,0 +1,11 @@
+.env*
+.local/
+.eta/
+public/config.js
+node_modules/
+*.log
+*.pem
+*.key
+*.p12
+*.pfx
+.DS_Store
