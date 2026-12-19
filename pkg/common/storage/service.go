@@ -5,19 +5,19 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/aws/aws-sdk-go-v2/service/s3"
-	"github.com/aws/aws-sdk-go-v2/service/s3/types"
-	"github.com/davycun/eta/pkg/common/ctx"
-	"github.com/davycun/eta/pkg/common/dorm/ctype"
-	"github.com/davycun/eta/pkg/common/logger"
-	"github.com/davycun/eta/pkg/common/utils"
-	"github.com/duke-git/lancet/v2/fileutil"
-	"github.com/duke-git/lancet/v2/slice"
 	"io"
+	"io/fs"
 	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/aws/aws-sdk-go-v2/service/s3/types"
+	"github.com/davycun/eta/pkg/common/ctx"
+	"github.com/davycun/eta/pkg/common/dorm/ctype"
+	"github.com/davycun/eta/pkg/common/utils"
+	"github.com/duke-git/lancet/v2/slice"
 )
 
 type StoreSvc struct {
@@ -145,98 +145,56 @@ func (s *StoreSvc) PreSignedUrl(preSignedType string, param *PreSignedParam, res
 	return nil
 }
 
-func (s *StoreSvc) PutObject(objKey string, rawData []byte) (err error) {
-	var (
-		storage   = s.storage
-		platform  = storage.Platform
-		accessKey = storage.AccessKey
-		secretKey = storage.SecretKey
-		endpoint  = storage.Endpoint
-		region    = storage.Region
-		bucket    = storage.Bucket
-		https     = storage.Https
-	)
-
-	switch s.storage.Platform {
-	case "local":
-		localRoot := strings.TrimSuffix(s.storage.RootFolder, SEP)
-		dst := filepath.Join(localRoot, objKey)
-
-		if err = os.MkdirAll(filepath.Dir(dst), 0750); err != nil {
-			logger.Errorf("文件目录写入失败。error: %v", err)
-			return errors.New("文件目录写入失败")
-		}
-		err = os.WriteFile(dst, rawData, 0750)
-		if err != nil {
-			logger.Errorf("文件写入失败。error: %v", err)
-			return errors.New("文件写入失败")
-		}
-	case "minio", "aliyun_oss":
-		s3client, err := S3Client(platform, accessKey, secretKey, endpoint, region, https)
-		if err != nil {
-			return err
-		}
-		output, err := s3client.PutObject(context.TODO(), &s3.PutObjectInput{
-			Bucket: &bucket,
-			Key:    &objKey,
-			Body:   bytes.NewReader(rawData),
-		})
-		logger.Infof("PutObject output: %v", output)
-		if err != nil {
-			return err
-		}
-	default:
-		return errors.New("unknown platform")
+// The legacy S3 API takes full keys, while local Gin wildcard paths
+// include a leading slash. New drivers always take relative keys.
+func (s *StoreSvc) legacyDriver(key string) (Driver, string, error) {
+	cfg := s.storage
+	if cfg.Platform == StorePlatformLocal {
+		key = strings.TrimPrefix(key, SEP)
+	} else {
+		cfg.RootFolder = ""
 	}
-
-	return
+	instance, err := LegacyInstance(cfg)
+	if err != nil {
+		return nil, "", err
+	}
+	driver, err := instance.NewDriver()
+	return driver, key, err
 }
 
-func (s *StoreSvc) GetObject(objKey string) (rawData []byte, err error) {
-	var (
-		storage   = s.storage
-		platform  = storage.Platform
-		accessKey = storage.AccessKey
-		secretKey = storage.SecretKey
-		endpoint  = storage.Endpoint
-		region    = storage.Region
-		bucket    = storage.Bucket
-		https     = storage.Https
-	)
-
-	switch s.storage.Platform {
-	case "local":
-		localRoot := strings.TrimSuffix(s.storage.RootFolder, SEP)
-		dst := filepath.Join(localRoot, objKey)
-		return os.ReadFile(dst)
-	case "minio", "aliyun_oss":
-		s3client, err := S3Client(platform, accessKey, secretKey, endpoint, region, https)
-		if err != nil {
-			return rawData, err
+func (s *StoreSvc) requestContext() context.Context {
+	if s.c != nil {
+		if c := s.c.GetGinContext(); c != nil && c.Request != nil {
+			return c.Request.Context()
 		}
-		output, err := s3client.GetObject(context.TODO(), &s3.GetObjectInput{
-			Bucket: &bucket,
-			Key:    &objKey,
-		})
-		if err != nil {
-			return rawData, err
-		}
-		defer func(Body io.ReadCloser) {
-			err := Body.Close()
-			if err != nil {
-				logger.Warnf("Close body error: %v", err)
-			}
-		}(output.Body)
-		return io.ReadAll(output.Body)
-	default:
-		return nil, errors.New("unknown platform")
 	}
+	return context.Background()
+}
 
+func (s *StoreSvc) PutObject(objKey string, rawData []byte) error {
+	driver, key, err := s.legacyDriver(objKey)
+	if err != nil {
+		return err
+	}
+	return driver.Put(s.requestContext(), key, bytes.NewReader(rawData), int64(len(rawData)))
+}
+
+func (s *StoreSvc) GetObject(objKey string) ([]byte, error) {
+	driver, key, err := s.legacyDriver(objKey)
+	if err != nil {
+		return nil, err
+	}
+	body, err := driver.Open(s.requestContext(), key)
+	if err != nil {
+		return nil, err
+	}
+	defer body.Close()
+	return io.ReadAll(body)
 }
 
 func (s *StoreSvc) ListObjects(prefix string) (*[]ListObjectsResult, error) {
 	result := make([]ListObjectsResult, 0)
-	if !s.c.GetContextIsManager() {
+	if s.c == nil || !s.c.GetContextIsManager() {
 		return &result, errors.New("只有管理员才能列举文件")
 	}
 	var (
@@ -251,33 +209,24 @@ func (s *StoreSvc) ListObjects(prefix string) (*[]ListObjectsResult, error) {
 		rootFolder = storage.RootFolder
 		delimiter  = SEP
 	)
-	//var ( // minio
-	//	platform   = "minio"
-	//	accessKey  = "mdc"                    //storage.AccessKey
-	//	secretKey  = "mdc@1234"               //storage.SecretKey
-	//	endpoint   = "http://127.0.0.1:29000" //storage.Endpoint
-	//	region     = "us-east-1"              //storage.Region
-	//	bucket     = "mdc"                    //storage.Bucket
-	//	https      = false                    //storage.Https
-	//	rootFolder = "eta/dev_storage"
-	//	delimiter  = SEP
-	//)
-	//var ( // local
-	//	platform  = "local"
-	//	accessKey = "mdc_ak"                //storage.AccessKey
-	//	secretKey = "mdc_sk123"             //storage.SecretKey
-	//	endpoint  = "http://127.0.0.1:9001" //storage.Endpoint
-	//	region    = "us-east-1"             //storage.Region
-	//	bucket    = "mdc"                   //storage.Bucket
-	//	https     = false                   //storage.Https
-	//  rootFolder = "/data/tmp/"
-	//	delimiter = SEP
-	//)
-
 	switch platform {
 	case StorePlatformLocal:
-		dst := filepath.Join(rootFolder, prefix)
-		files, err := utils.ListFiles(dst)
+		root, err := os.OpenRoot(rootFolder)
+		if errors.Is(err, fs.ErrNotExist) {
+			return &result, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		defer root.Close()
+		prefix = strings.Trim(prefix, SEP)
+		if prefix == "" {
+			prefix = "."
+		}
+		files, err := fs.ReadDir(root.FS(), prefix)
+		if errors.Is(err, fs.ErrNotExist) {
+			return &result, nil
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -315,7 +264,7 @@ func (s *StoreSvc) ListObjects(prefix string) (*[]ListObjectsResult, error) {
 			StartAfter:        nil,
 		}
 		for {
-			resp, err2 := s3client.ListObjectsV2(context.TODO(), input)
+			resp, err2 := s3client.ListObjectsV2(s.requestContext(), input)
 			if err2 != nil {
 				return &result, err2
 			}
@@ -329,7 +278,7 @@ func (s *StoreSvc) ListObjects(prefix string) (*[]ListObjectsResult, error) {
 				return ListObjectsResult{Name: n, IsDir: false, Size: ctype.NewIntPrt(*item.Size), LastModified: ctype.NewLocalTimePrt(*item.LastModified)}
 			})...)
 
-			if !*resp.IsTruncated {
+			if resp.IsTruncated == nil || !*resp.IsTruncated {
 				break
 			}
 			input.ContinuationToken = resp.NextContinuationToken
@@ -344,7 +293,7 @@ func (s *StoreSvc) ListObjects(prefix string) (*[]ListObjectsResult, error) {
 
 func (s *StoreSvc) DeleteObjects(param *DeleteObjectsParam) (*[]DeleteObjectsResult, error) {
 	result := make([]DeleteObjectsResult, 0)
-	if !s.c.GetContextIsManager() {
+	if s.c == nil || !s.c.GetContextIsManager() {
 		return &result, errors.New("只有管理员才能删除文件")
 	}
 	if param == nil {
@@ -363,30 +312,18 @@ func (s *StoreSvc) DeleteObjects(param *DeleteObjectsParam) (*[]DeleteObjectsRes
 	)
 
 	switch platform {
-	case "local":
-		var (
-			toDeleteFiles = slice.Map(param.Keys, func(index int, item string) string { return filepath.Join(s.storage.RootFolder, item) })
-			errs          = make([]error, 0)
-		)
-		for _, f := range toDeleteFiles {
-			key := strings.TrimPrefix(f, s.storage.RootFolder)
-			err := fileutil.RemoveFile(f)
+	case StorePlatformLocal:
+		var errs []error
+		driver := localDriver{s.storage.RootFolder}
+		for _, item := range param.Keys {
+			key := strings.TrimPrefix(item, SEP)
+			err := driver.Delete(s.requestContext(), key)
+			result = append(result, DeleteObjectsResult{Key: strings.TrimPrefix(filepath.Join(s.storage.RootFolder, key), s.storage.RootFolder), Deleted: err == nil})
 			if err != nil {
-				result = append(result, DeleteObjectsResult{Key: key, Deleted: false})
 				errs = append(errs, err)
-			} else {
-				result = append(result, DeleteObjectsResult{Key: key, Deleted: true})
 			}
 		}
-
-		var err error
-		if len(errs) > 0 {
-			err = errors.New(fmt.Sprintf("%s", strings.Join(slice.Map(errs, func(index int, item error) string {
-				return item.Error()
-			}), "\n")))
-		}
-		return &result, err
-
+		return &result, errors.Join(errs...)
 	case "minio", "aliyun_oss":
 		s3client, err1 := S3Client(platform, accessKey, secretKey, endpoint, region, https)
 		if err1 != nil {
@@ -406,7 +343,7 @@ func (s *StoreSvc) DeleteObjects(param *DeleteObjectsParam) (*[]DeleteObjectsRes
 			MFA:                       nil,
 			RequestPayer:              "",
 		}
-		resp, err2 := s3client.DeleteObjects(context.TODO(), input)
+		resp, err2 := s3client.DeleteObjects(s.requestContext(), input)
 		if err2 != nil {
 			return &result, err2
 		}

@@ -1,13 +1,19 @@
 package storage
 
 import (
-	"github.com/davycun/eta/pkg/common/global"
 	"path"
+
+	"github.com/davycun/eta/pkg/common/global"
+	"github.com/gin-gonic/gin"
 )
 
 func InitModule() {
+	registerRoutes(global.GetGin())
+}
+
+func registerRoutes(engine *gin.Engine) {
 	handler := Controller{}
-	group := global.GetGin().Group("/storage")
+	group := engine.Group("/storage")
 	group.GET("/public/pre_sign/download", handler.PublicPreSignDownload)             // 公共目录下载预签名，无需登录
 	group.POST("/public/pre_sign/download", handler.PublicPreSignDownload)            // 公共目录下载预签名，无需登录
 	group.GET("/pre_sign/download", handler.PreSignDownload)                          // 下载预签名

@@ -3,6 +3,11 @@ package storage
 import (
 	"errors"
 	"fmt"
+	"io/fs"
+	"net/http"
+	"os"
+	"strings"
+
 	"github.com/davycun/eta/pkg/common/caller"
 	"github.com/davycun/eta/pkg/common/ctx"
 	"github.com/davycun/eta/pkg/common/errs"
@@ -13,12 +18,7 @@ import (
 	"github.com/davycun/eta/pkg/module/app"
 	"github.com/davycun/eta/pkg/module/setting"
 	"github.com/davycun/eta/pkg/module/user"
-	"github.com/duke-git/lancet/v2/strutil"
 	"github.com/gin-gonic/gin"
-	"io"
-	"net/http"
-	"os"
-	"strings"
 )
 
 var (
@@ -47,13 +47,6 @@ func (handler *Controller) PublicPreSignDownload(c *gin.Context) {
 			if bc.PublicFolder == "" {
 				return errs.NewClientError("未配置公共目录，请检查 setting 配置")
 			}
-			return nil
-		}).
-		Call(func(cl *caller.Caller) error {
-			//a, err = app.LoadDefaultApp()
-			//if err != nil {
-			//	return errs.NewClientError("default app not found or no storage config")
-			//}
 			return nil
 		}).
 		Call(func(cl *caller.Caller) error {
@@ -113,26 +106,26 @@ func (handler *Controller) DownloadFile(c *gin.Context) {
 	}
 
 	filePath = strings.TrimPrefix(filePath, storage.SEP)
-	localRoot := strings.TrimSuffix(bc.Storage.RootFolder, storage.SEP)
+	serveLocal(c, bc.RootFolder, filePath)
+}
 
-	osFileName := strings.Join([]string{localRoot, filePath}, storage.SEP)
-	fileInfo, err := os.Stat(osFileName)
-	if os.IsNotExist(err) {
+func serveLocal(c *gin.Context, root, key string) {
+	if !fs.ValidPath(key) || strings.Contains(key, "\\") {
+		controller.Fail(c, 404, "文件路径不合法", nil)
+		return
+	}
+	file, err := os.OpenInRoot(root, key)
+	if err != nil {
 		controller.Fail(c, 404, "文件不存在", nil)
 		return
 	}
-	if err != nil { // 未知错误
-		controller.Fail(c, 404, "获取文件信息出错", nil)
-		return
-	}
-	if !fileInfo.Mode().IsRegular() { //必须是常规文件
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil || !info.Mode().IsRegular() {
 		controller.Fail(c, 404, "只能下载文件", nil)
 		return
 	}
-
-	routePath := strings.Join([]string{"/storage", downloadRoutePath}, storage.SEP)
-	fileServer := http.StripPrefix(routePath, http.FileServer(gin.Dir(localRoot, false)))
-	fileServer.ServeHTTP(c.Writer, c.Request)
+	http.ServeContent(c.Writer, c.Request, info.Name(), info.ModTime(), file)
 }
 
 func (handler *Controller) UploadFile(c *gin.Context) {
@@ -156,27 +149,31 @@ func (handler *Controller) UploadFile(c *gin.Context) {
 		return
 	}
 
-	//app, exists := user.GetContextApp(ctx.GetContext(c))
-	//app.Storage.Platform, app.Storage.RootFolder = "local", "/tmp/delta_test" // todo delete
 	bc, _ := setting.GetStorageConfig(ctx.GetContext(c).GetAppGorm())
 	if bc.Platform != "local" || bc.RootFolder == "" {
 		handler.ProcessResult(c, nil, errors.New("app not found or storage local config error"))
 		return
 	}
 
-	rawData, err := handler.getRawData(c)
-	if err != nil {
-		handler.ProcessResult(c, nil, err)
+	const maxSize = 200 << 20
+	key := strings.TrimPrefix(filePath, storage.SEP)
+	if !allowedFile(key, bc.AllowFiletype) {
+		controller.Fail(c, 400, "文件类型不合法", nil)
 		return
 	}
-	err = handler.validateUploadFile(c, filePath, &rawData)
-	if err != nil {
-		controller.Fail(c, 400, err.Error(), nil)
+	if c.Request.ContentLength > maxSize {
+		controller.Fail(c, 400, "文件太大了", nil)
 		return
 	}
-
+	body := http.MaxBytesReader(c.Writer, c.Request.Body, maxSize)
+	defer body.Close()
 	svc := storage.NewStorageSvc(ctx.GetContext(c), bc.Storage)
-	err = svc.PutObject(filePath, rawData)
+	err = svc.PutLocalStream(key, body, c.Request.ContentLength)
+	var tooLarge *http.MaxBytesError
+	if errors.As(err, &tooLarge) {
+		controller.Fail(c, 400, "文件太大了", nil)
+		return
+	}
 	if err != nil {
 		handler.ProcessResult(c, nil, err)
 		return
@@ -190,7 +187,6 @@ func (handler *Controller) ListObjects(c *gin.Context) {
 		ct     = ctx.GetContext(c)
 		cfg, _ = setting.GetStorageConfig(ct.GetAppGorm())
 	)
-	//app.Storage.Platform, app.Storage.RootFolder = "local", "/tmp/delta_test" // todo delete
 	if cfg.Platform == "" {
 		handler.ProcessResult(c, nil, errors.New("app not found or storage local config error"))
 		return
@@ -232,9 +228,8 @@ func (handler *Controller) preSign(c *gin.Context, ct *ctx.Context, preSignedTyp
 		err    error
 		param  []storage.PreSignedParam
 		result []storage.PreSignedResult
-		//ap     *app.LocatedApp
-		svc   *storage.StoreSvc
-		bc, _ = setting.GetStorageConfig(ct.GetAppGorm())
+		svc    *storage.StoreSvc
+		bc, _  = setting.GetStorageConfig(ct.GetAppGorm())
 	)
 
 	err = caller.NewCaller().
@@ -260,111 +255,62 @@ func (handler *Controller) preSign(c *gin.Context, ct *ctx.Context, preSignedTyp
 			return nil
 		}).
 		Call(func(cl *caller.Caller) error {
-			if ct.GetBool(publicContextKey) {
-				pf := strutil.Trim(bc.PublicFolder, storage.SEP)
-				for i, p := range param {
-					param[i].FileName = strings.Join([]string{pf, strutil.Trim(p.FileName, storage.SEP)}, storage.SEP)
-				}
-			}
-			return handler.validatePreSign(c, &param)
+			return preparePreSign(bc, ct.GetBool(publicContextKey), param)
 		}).
 		Call(func(cl *caller.Caller) error {
 			result = make([]storage.PreSignedResult, len(param))
 			return svc.BatchPreSignedUrl(preSignedType, &param, &result)
 		}).Err
 
-	if preSignedType == storage.Download && len(param) == 1 && param[0].Redirect {
+	if err == nil && preSignedType == storage.Download && len(param) == 1 && param[0].Redirect {
 		c.Redirect(http.StatusFound, result[0].PreSignedUrl)
 	} else {
 		handler.ProcessResult(c, &result, err)
 	}
 }
 
-func (handler *Controller) validatePreSign(c *gin.Context, param *[]storage.PreSignedParam) error {
-	//app, exists := user.GetContextApp(ctx.GetContext(c))
-	var (
-		bc, _ = setting.GetStorageConfig(ctx.GetContext(c).GetAppGorm())
-	)
-	if bc.Platform == "" {
-		return errors.New("no storage config")
+func allowedFile(key, allowed string) bool {
+	if key == "" || !fs.ValidPath(key) || strings.Contains(key, "\\") {
+		return false
 	}
-	maxBatchSize := 100
-	if len(*param) > maxBatchSize {
-		return errors.New(fmt.Sprintf(`批量大小不能超过 %d`, maxBatchSize))
+	if allowed == "" {
+		return true
 	}
-
-	var fileTypes []string
-	fileTypeMatch := true
-	if bc.AllowFiletype != "" {
-		fileTypes = strings.Split(bc.AllowFiletype, ",")
-		fileTypeMatch = false
-	}
-	for i := range *param {
-		p := &(*param)[i]
-		if p.FileName == "" {
-			return errors.New("文件名不能为空")
+	for _, suffix := range strings.Split(allowed, ",") {
+		if suffix != "" && strings.HasSuffix(key, suffix) {
+			return true
 		}
-		if strings.HasPrefix(p.FileName, storage.SEP) {
-			p.FileName = p.FileName[1:]
+	}
+	return false
+}
+
+func preparePreSign(cfg setting.StorageConfig, public bool, params []storage.PreSignedParam) error {
+	const maxBatchSize = 100
+	if len(params) > maxBatchSize {
+		return fmt.Errorf("批量大小不能超过 %d", maxBatchSize)
+	}
+	for i := range params {
+		p := &params[i]
+		if public {
+			folder := strings.Trim(cfg.PublicFolder, storage.SEP)
+			if folder == "" {
+				return errors.New("未配置公共目录")
+			}
+			p.FileName = folder + storage.SEP + strings.Trim(p.FileName, storage.SEP)
+		} else {
+			p.FileName = strings.TrimPrefix(p.FileName, storage.SEP)
+		}
+		if !strings.Contains(p.FileName, storage.SEP) {
+			return errors.New("文件名需要包含表名")
+		}
+		if !allowedFile(p.FileName, cfg.AllowFiletype) {
+			return errors.New("文件路径或类型不合法")
 		}
 		if p.Expires == 0 {
 			p.Expires = 900
 		}
-		if len(strings.Split(p.FileName, storage.SEP)) < 2 {
-			return errors.New("文件名需要包含表名")
-		}
-		// 判断 p.FileName 是否以 fileTypes 里的元素为后缀
-		for _, fileType := range fileTypes {
-			if strings.HasSuffix(p.FileName, fileType) {
-				fileTypeMatch = true
-				break
-			}
-		}
-		if !fileTypeMatch {
-			return errors.New("文件类型不合法")
-		}
-	}
-
-	return nil
-}
-
-func (handler *Controller) validateUploadFile(c *gin.Context, filePath string, rawData *[]byte) (err error) {
-
-	// 上传文件路径
-	if filePath == "" {
-		return errors.New("文件路径不能为空")
-	}
-	filePath = strings.TrimPrefix(filePath, storage.SEP)
-	filePath = strings.TrimSuffix(filePath, storage.SEP)
-
-	bc, _ := setting.GetStorageConfig(ctx.GetContext(c).GetAppGorm())
-
-	// 文件类型
-	var fileTypes []string
-	fileTypeMatch := true
-	if bc.AllowFiletype != "" {
-		fileTypes = strings.Split(bc.AllowFiletype, ",")
-		fileTypeMatch = false
-	}
-	for _, fileType := range fileTypes {
-		if strings.HasSuffix(filePath, fileType) {
-			fileTypeMatch = true
-			break
-		}
-	}
-	if !fileTypeMatch {
-		return errors.New("文件类型不合法")
-	}
-	// headers.Size 获取文件大小
-	if len(*rawData) > 1024*1024*200 {
-		return errors.New("文件太大了")
 	}
 	return nil
-}
-
-func (handler *Controller) getRawData(c *gin.Context) ([]byte, error) {
-	body := c.Request.Body
-	return io.ReadAll(body)
 }
 
 func initAppUserContext(c *gin.Context, appId, userId string) (err error) {
