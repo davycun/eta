@@ -12,3 +12,4 @@ test_code
 __debug_bin*
 .vscode
 *_ignore.go
+.local

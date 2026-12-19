@@ -43,10 +43,51 @@ Eta 是供其他 Go 项目引入的开源框架，使用 Gin、GORM 和 Cobra。
 - 配置优先复用 [setting](pkg/module/setting/config.go)。检查[默认配置注册](pkg/eta/datin/setting.go)、APP 范围、旧配置解析、配置更新后的缓存失效。公共扩展点应允许依赖方在自己的项目中接入实现。
 - 仓库、示例、日志和测试输出避免包含真实密码、密钥、登录凭据或完整签名 URL。使用占位符和本地配置，勿提交 `config_local.yml`。前端静态配置对访问者可见。
 
+## 测试用例与执行要求
+
+**完成代码修改时，同步补充覆盖本次行为的测试并实际跑通。** 先列出要验证的行为，再选择合适的测试层次。同一需求可以同时包含函数测试和接口集成测试。
+
+| 变更 | 推荐写法 | 项目实例 |
+| --- | --- | --- |
+| 纯函数、参数校验、驱动、错误处理 | 在对应包编写 `*_test.go`，使用表驱动子测试、`t.TempDir()`、`httptest.NewServer` 隔离依赖 | [Storage 驱动测试](pkg/common/storage/driver_test.go) |
+| 路由、中间件、真实数据读写、事务、权限或回调 | 优先使用 [pkg/common/http_tes](pkg/common/http_tes) 走实际 Gin 请求链路，常放在模块的 `http_test.go` 并使用外部测试包 `xxx_test` | [健康检查](pkg/common/http_tes/health_test.go)、[配置 CRUD](pkg/module/setting/http_test.go) |
+
+### 如何写 http_tes 集成测试
+
+1. 按 [README](readme.md#快速开始) 准备 `.local/config_local.yml` 和隔离的 PostgreSQL、Redis。导入该包即会在 [init](pkg/common/http_tes/before.go) 中[加载配置](pkg/common/http_tes/config.go)、注册路由并执行迁移。测试通过 httptest 请求进程内 Gin，无需单独启动 Eta。即使 `-run` 只匹配某个函数，同一测试二进制的包初始化仍会执行。
+2. 用 [http_tes.Call](pkg/common/http_tes/http.go) 传入一个或多个 `HttpCase`。指定 Method、Path、Headers、Body 和 HttpCode。默认方法 POST、默认 HTTP 状态 200。通用操作可复用 [Create](pkg/common/http_tes/create.go)、[Query、Modify、Integration](pkg/common/http_tes/query.go)，先核对请求方法和返回结构。
+3. 通过 `ResponseDest` 传入完整响应结构体的指针，或用 `ValidateFunc` 断言。Call 会校验 HTTP 状态，业务结果还需显式检查 success、code、关键字段、受影响行数和最终数据状态。仅填写 HttpCase.Code、Message 或打印响应无法完成这些断言。
+4. Call 默认补充 Authorization。测试无登录请求时使用 `PerformRequest` 并省略凭据。测试不同权限时显式传各自的测试身份，避免在并行用例中修改全局 LoginToken。二进制响应、HEAD 和响应头可直接检查返回的 Recorder。
+5. 写入用例使用独立数据、唯一名称和 `t.Cleanup`。创建成功后立刻登记清理，仅清理本用例的数据。分别验证成功、拒绝、参数边界、重复请求和失败后的数据状态。涉及权限时覆盖不同角色与 APP。避免在日志中打印敏感响应。
+
+例如，验证健康检查的原始响应可以这样写。该例放在导入 `http_tes` 的外部测试包中。
+
+```go
+func TestHealth(t *testing.T) {
+    w := http_tes.PerformRequest(http.MethodGet, "/health", nil, nil)
+    require.Equal(t, http.StatusOK, w.Code)
+    var result struct {
+        Message string `json:"message"`
+    }
+    require.NoError(t, json.Unmarshal(w.Body.Bytes(), &result))
+    require.Equal(t, "ok", result.Message)
+}
+```
+
+### 运行和排查
+
+- 修 Bug 时先补能复现问题的回归用例。新增功能至少覆盖正常路径和相关异常路径，再根据风险补充并发、取消、幂等、兼容性和资源回收场景。
+- 对改动的 Go 文件执行 `gofmt -w`。先跑相关用例，再跑受影响的包与调用方。使用 `-count=1` 确保实际执行，并发逻辑可加 `-race`。多个包共享同一测试库时可用 `-p 1` 避免同时迁移。
+- 失败时区分代码、测试数据、配置和外部依赖问题，定位并修复后重跑。检查目标用例确实执行，不能通过删除断言、跳过失败用例或只编译来宣称通过。环境受限时完成可运行的测试，说明剩余阻塞与未验证范围。
+
+```sh
+go test ./pkg/common/storage -run '^TestStorageLocalStream$' -count=1
+go test ./pkg/common/http_tes -run '^TestHealthDependencies$' -count=1
+go test ./pkg/module/setting -run '^TestCRUD$' -count=1
+```
+
 ## 验证与交接
 
-- Go 代码修改后，对涉及文件执行 `gofmt -w <文件路径>`，先测试变更包，再按影响范围验证调用方。并发逻辑可在环境支持时加 `-race`。修复问题时补充能复现原行为的回归测试。
-- 部分集成测试通过[测试配置加载器](pkg/common/http_tes/config.go)访问数据库和 Redis。运行 `go test ./...` 前确认使用隔离的可写测试环境。缺少外部服务时先运行独立测试，记录未覆盖项。启动服务可能触发迁移，参见[本地运行说明](readme.md#快速开始)。
 - 文档变更检查相对路径、章节锚点、示例和索引。提交前查看 `git diff --check`、`git diff` 与 `git status --short`，另行检查未跟踪文件。
 - [specs/](specs/readme.md) 维护需求和技术设计。模块 tasks.md 记录任务完成情况、实际验证命令、结果及未覆盖项。开发计划记录跨模块阶段、下一步和阻塞项。推进计划后更新接续点，阶段变化时同步总览。只有完成对应验证后才勾选任务。
 - 功能对外可用后，更新 [doc/](doc/guide.md) 使用指南和相关 [skills/](skills/README.md)，同步索引。交付说明应列出本次变更、验证结果和遗留风险。

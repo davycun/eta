@@ -4,11 +4,106 @@
 
 Eta 是一个用 Go 编写、基于 Gin 和 GORM 的 Web 应用框架。仓库提供了可直接启动的后台服务，内置应用管理、组织与权限、动态表单、数据查询、文件存储和变更订阅等模块。
 
-假设要开发一套设备管理后台。你可以用 Go 定义设备实体，注册后复用查询、统计和批量写入接口。对于字段经常变化的巡检表单，可以用模板描述表结构，通过 `/data/:code` 操作记录。设备归属部门、用户可见菜单、变更通知则可以接入已有模块。
-
 [快速开始](#快速开始) · [架构与目录](#架构与目录) · [实体与数据库](#实体与数据库) · [接口实战](#接口实战) · [功能模块](#功能模块) · [扩展开发](#扩展开发) · [测试与诊断](#测试与诊断)
 
+## 快速开始
+
+### 本地启动与调试
+
+使用 [go.mod](go.mod) 指定的 Go 版本（当前为 1.27.4）和带 Compose v2 或更高版本的 Docker。本例在宿主机运行 Eta，只用容器启动 PostgreSQL 和 Redis。已有独立开发实例时，可跳过 Compose，直接填写连接参数。
+
+**首次启动和集成测试都会执行迁移。** 请使用允许写入的独立数据库和 Redis。检查终端或 IDE 中的 `MDT_CONFIG_SERVER`、`MDT_CONFIG_SERVER_FORCE`，避免配置中心覆盖本地连接。
+
+#### 1. 准备本地文件
+
+```sh
+git clone https://github.com/davycun/eta.git
+cd eta
+go mod download
+mkdir -p .local
+cp -n examples/local/docker-compose.yml .local/docker-compose.yml
+cp -n examples/local/config.example.yml .local/config_local.yml
+```
+
+已克隆仓库时从项目根目录执行后四条命令即可。`cp -n` 保留已有文件。Git 忽略整个 `.local/`，克隆后需要自行创建。可提交的脱敏模板在 [examples/local](examples/local)。
+
+```text
+.local/
+├── docker-compose.yml   # PostgreSQL 和 Redis
+├── config_local.yml     # Eta 启动和 http_tes 共用
+└── data/                # 容器启动后生成
+    ├── postgres/
+    └── redis/
+```
+
+在两个 YAML 文件中分别替换 `CHANGE_ME_POSTGRES` 和 `CHANGE_ME_REDIS`。同一服务在两份文件中的密码必须一致。可以运行两次 `openssl rand -hex 24` 生成本机专用值。模板通过 Redis 启动参数设置密码，无需额外创建 redis.conf 或 users.acl。已有 ACL 配置时，按实际用户填写 `redis.username` 和 `redis.password`。
+
+| 依赖 | 宿主机地址 | [Eta 配置](examples/local/config.example.yml) |
+| --- | --- | --- |
+| PostgreSQL 18 | 127.0.0.1:15432 | 用户 postgres，dbname 为 postgres，schema 为 eta_dev |
+| Redis 8 | 127.0.0.1:16379 | db 为 2 |
+| Eta HTTP | 127.0.0.1:8080 | server.port |
+| 监控 | 127.0.0.1:6060 | monitor.port |
+
+#### 2. 启动依赖和服务
+
+在仓库根目录执行。先确认两个依赖均为 healthy。
+
+```sh
+docker compose -p eta-local -f .local/docker-compose.yml up -d --wait
+docker compose -p eta-local -f .local/docker-compose.yml ps
+go run . server -c .local/config_local.yml
+```
+
+在另一个终端验证 HTTP、数据库和缓存连接。
+
+```sh
+curl -fsS http://127.0.0.1:8080/health
+curl -fsS 'http://127.0.0.1:8080/health?middleware=database,redis'
+```
+
+第一条应返回 `"message":"ok"`。第二条还应返回 HTTP 200，且 `database.health` 和 `redis.health` 均为 true。确认目标应用的[迁移范围](doc/migration.md)后再调试业务接口。
+
+#### 3. 断点调试
+
+**GoLand** 中新建 Go Build 配置，Run kind 选 Package，Package 填 `github.com/davycun/eta`，Working directory 选仓库根目录，Program arguments 填 `server -c .local/config_local.yml`。停止已占用相同端口的命令行服务后点击 Debug。
+
+**VS Code** 安装 Go 扩展与 Delve 后，可将以下配置加入 `.vscode/launch.json`。已有配置时只追加 configurations 中的条目。
+
+```json
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Eta 本地调试",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}",
+      "cwd": "${workspaceFolder}",
+      "args": ["server", "-c", ".local/config_local.yml"]
+    }
+  ]
+}
+```
+
+在 [Health](pkg/core/middleware/health.go) 设置断点，再请求 `/health`。也可以直接调试[集成测试](#测试与诊断)，无需另起 Eta 服务。HTTP 与监控端口监听所有网络接口，请勿将调试环境暴露到公网。
+
+#### 4. 停止与排查
+
+按 Ctrl+C 停止 Eta，或在 IDE 中停止调试。以下命令只停止并移除本示例的 Compose 容器和网络，保留 `.local/data/`。
+
+```sh
+docker compose -p eta-local -f .local/docker-compose.yml down
+```
+
+- 端口冲突时同步修改 [Compose](examples/local/docker-compose.yml) 的宿主机端口和 Eta 连接端口。已有本地 Compose 项目时，沿用其项目名和启动方式，避免对同一数据目录启动两套容器。
+- 排查依赖启动失败可运行 `docker compose -p eta-local -f .local/docker-compose.yml logs --tail=60 postgres redis`。PostgreSQL 初始化变量只在空数据目录生效，已初始化的数据库需要按原凭据连接或在库内修改密码。
+- 使用达梦数据库可参考 [Dev Container 配置](.devcontainer/config.yml) 和 [Compose 文件](.devcontainer/docker-compose.yml)。
+
 ## 架构与目录
+
+假设要开发一套设备管理后台。你可以用 Go 定义设备实体，注册后复用查询、统计和批量写入接口。对于字段经常变化的巡检表单，可以用模板描述表结构，通过 `/data/:code` 操作记录。设备归属部门、用户可见菜单、变更通知则可以接入已有模块。
 
 Eta 采用**模块化单体架构**。一个 `eta server` 进程装配各业务模块。模块通过实体配置、服务工厂和回调接入通用处理流程，也可以直接注册 Gin 路由。
 
@@ -102,72 +197,6 @@ iface.EntityConfig{
 ```
 
 > **迁移范围**　[应用服务](pkg/module/app/app_srv/service.go) 在 `app_ids` 为空时会加载全部应用。[应用迁移器](pkg/eta/migrator/migrate_app.go) 在 `dbs` 为空时会进入数据库和 Elasticsearch 两条迁移流程。只需更新一个应用时，请明确传入两项。
-
-## 快速开始
-
-以下示例在本机运行 Eta，连接 PostgreSQL 和 Redis。使用达梦数据库的开发者可以参考仓库中的 [Dev Container 配置](.devcontainer/config.yml) 和 [Compose 文件](.devcontainer/docker-compose.yml)。
-
-### 1. 获取代码
-
-安装 Go 1.27.4 或更高版本，版本要求见 [go.mod](go.mod)。
-
-```sh
-git clone https://github.com/davycun/eta.git
-cd eta
-go mod download
-go run . server --help
-```
-
-### 2. 配置开发环境
-
-启动 PostgreSQL 和 Redis。在 PostgreSQL 中准备一个名为 `eta_dev` 的空数据库，或将下方的 `dbname` 改为已有的开发库名。**启动时会执行数据库迁移**，请使用独立的开发库，并确保数据库用户有权创建 schema、表、类型和函数。
-
-在项目根目录新建 `config_local.yml`，按本机环境修改用户名、密码和端口。Git 已忽略该文件。
-
-```yaml
-migrate: true
-
-server:
-  port: 8080
-  gin_mode: debug
-
-monitor:
-  port: 6060
-
-database:
-  type: postgres
-  host: 127.0.0.1
-  port: 5432
-  user: postgres
-  password: "替换为本地数据库密码"
-  dbname: eta_dev
-  schema: eta
-
-redis:
-  host: 127.0.0.1
-  port: 6379
-  password: "" # 如已启用认证，填写 Redis 密码
-  db: 0
-```
-
-### 3. 启动服务
-
-```sh
-go run . server -c config_local.yml
-```
-
-在 GoLand 中运行时，选择项目根包 `github.com/davycun/eta`，将工作目录设为仓库根目录，程序参数填入 `server -c config_local.yml`。
-
-### 4. 验证连接
-
-在另一个终端执行以下命令。
-
-```sh
-curl -i http://127.0.0.1:8080/health
-curl -i 'http://127.0.0.1:8080/health?middleware=database,redis'
-```
-
-第一条请求仅检查 HTTP 服务，正常时返回 `message: ok` 和当前时间。第二条请求还会检查数据库和 Redis。两者连接正常时返回 HTTP 200，任一连接失败时返回 HTTP 500。查看响应中的 `database.health` 和 `redis.health` 即可定位失败的依赖。
 
 ## 接口实战
 
@@ -389,11 +418,19 @@ hook.AddRetrieveCallback(constants.TableDictionary,
 
 ## 测试与诊断
 
-部分集成测试通过 [测试配置加载器](pkg/common/http_tes/config.go) 查找 `config_local.yml`。运行前请确认配置指向可写入的测试数据库和独立的 Redis 数据库。
+先运行独立测试。以下用例只使用本地临时目录。
 
 ```sh
-go test ./...
+go test ./pkg/common/storage -run '^TestStorageLocalStream$' -count=1
 ```
+
+集成测试使用 [common/http_tes](pkg/common/http_tes)。按[快速开始](#快速开始)准备好 `.local/config_local.yml` 和依赖后，直接运行以下命令。测试会在进程内初始化 Gin 和数据库迁移，通过 httptest 调用路由，无需单独运行 `go run . server`。
+
+```sh
+go test ./pkg/common/http_tes -run '^TestHealthDependencies$' -count=1
+```
+
+[配置加载器](pkg/common/http_tes/config.go) 从测试工作目录向上查找到 Go 模块根目录。即使使用 `-run`，导入 http_tes 的测试包仍会执行初始化。业务用例可能依赖测试账号、应用、权限或外部服务，确认环境隔离后再按需运行 `go test -p 1 ./... -count=1`。测试编写规范见 [AGENTS.md](AGENTS.md#测试用例与执行要求)。
 
 按示例配置启动后，可通过 [expvar](http://127.0.0.1:6060/debug/vars) 查看运行指标，通过 [pprof](http://127.0.0.1:6060/debug/pprof/) 分析性能。服务和监控端口默认监听所有网络接口，请限制监控端口的访问范围。
 
