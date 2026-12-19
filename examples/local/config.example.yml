@@ -1,0 +1,28 @@
+migrate: true
+server:
+  port: 8080
+  env: dev
+  gin_mode: debug
+monitor:
+  port: 6060
+  sentry_enable: false
+id:
+  type: config
+  node_id: 1
+  epoch: "2023-01-01"
+database:
+  type: postgres
+  host: 127.0.0.1
+  port: 15432
+  user: postgres
+  password: "CHANGE_ME_POSTGRES"
+  dbname: postgres
+  schema: eta_dev
+  log_level: 2
+  max_open_cons: 15
+  max_idle_cons: 2
+redis:
+  host: 127.0.0.1
+  port: 16379
+  password: "CHANGE_ME_REDIS"
+  db: 2
