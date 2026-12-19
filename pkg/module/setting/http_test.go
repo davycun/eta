@@ -1,159 +1,107 @@
 package setting_test
 
 import (
-	"fmt"
-	"github.com/davycun/eta/pkg/common/http_tes"
-	"github.com/davycun/eta/pkg/common/logger"
-	"github.com/stretchr/testify/assert"
+	"crypto/rand"
 	"testing"
+
+	"github.com/davycun/eta/pkg/common/http_tes"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
+type settingRow struct {
+	ID        string         `json:"id"`
+	UpdatedAt int64          `json:"updated_at"`
+	Namespace string         `json:"namespace"`
+	Category  string         `json:"category"`
+	Name      string         `json:"name"`
+	Content   map[string]any `json:"content"`
+}
+
+func settingRequest(t *testing.T, path string, body any) []settingRow {
+	t.Helper()
+	var response struct {
+		Result struct {
+			Data []settingRow `json:"data"`
+		} `json:"result"`
+	}
+	hc := http_tes.HttpCase{
+		Path:    "/setting/" + path,
+		Headers: map[string]string{"Content-Type": "application/json"},
+		Body:    body,
+		ValidateFunc: []http_tes.ValidateFunc{func(t *testing.T, r *http_tes.Response) {
+			require.True(t, r.Resp.Success, r.Resp.Message)
+			if path == "delete" {
+				result, ok := r.Resp.Result.(map[string]any)
+				require.True(t, ok)
+				require.EqualValues(t, 1, result["rows_affected"])
+			}
+		}},
+	}
+	if path == "create" || path == "query" {
+		hc.ResponseDest = &response
+	}
+	http_tes.Call(t, hc)
+	return response.Result.Data
+}
+
 func TestCRUD(t *testing.T) {
-	var (
-		id              string
-		updatedAt       float64
-		namespace       = "unit_test_ns"
-		name            = "unit_test_name"
-		category        = "unit_test_category"
-		namespaceUpdate = "namespace_xxx"
-		nameUpdate      = "name_xxx"
-		categoryUpdate  = "category_xxx"
-	)
-	http_tes.Call(t, createCase(namespace, name, category, func(result map[string]interface{}) {
-		id = result["data"].([]interface{})[0].(map[string]any)["id"].(string)
-		updatedAt = result["data"].([]interface{})[0].(map[string]any)["updated_at"].(float64)
-	}))
-	http_tes.Call(t, updateByIdCase(id, updatedAt, namespaceUpdate, nameUpdate, categoryUpdate, func(result map[string]interface{}) {
-		updatedAt = result["data"].(map[string]interface{})["success_data"].([]interface{})[0].(map[string]any)["updated_at"].(float64)
-	}))
-	http_tes.Call(t, query(id, func(result map[string]interface{}) {
-		d := result["data"].([]interface{})[0].(map[string]any)
-		// namespace、category、name未被修改
-		assert.Equal(t, namespace, d["namespace"])
-		assert.Equal(t, name, d["name"])
-		assert.Equal(t, category, d["category"])
-	}))
-	http_tes.Call(t, del(id, updatedAt, func(result map[string]interface{}) {
-		logger.Info("success")
-	}))
-}
+	for _, tc := range []struct {
+		method          string
+		explicitColumns bool
+	}{
+		{"update", false},
+		{"update", true},
+		{"update_by_filters", false},
+		{"update_by_filters", true},
+	} {
+		testName := tc.method
+		if tc.explicitColumns {
+			testName += "_with_columns"
+		}
+		t.Run(testName, func(t *testing.T) {
+			name := "unit_test_" + rand.Text()
+			const namespace = "unit_test_ns"
+			const category = "unit_test_category"
+			created := settingRequest(t, "create", map[string]any{"data": []settingRow{{
+				Namespace: namespace, Category: category, Name: name,
+				Content: map[string]any{"field1": "before"},
+			}}})
+			require.Len(t, created, 1)
+			id := created[0].ID
+			require.NotEmpty(t, id)
+			filters := []map[string]string{{"column": "id", "operator": "=", "value": id}}
+			query := func() []settingRow { return settingRequest(t, "query", map[string]any{"filters": filters}) }
+			t.Cleanup(func() {
+				rows := query()
+				require.Len(t, rows, 1)
+				settingRequest(t, "delete", map[string]any{"data": []map[string]any{{"id": id, "updated_at": rows[0].UpdatedAt}}})
+				require.Empty(t, query())
+			})
 
-func createCase(namespace, name, category string, f func(resp map[string]interface{})) http_tes.HttpCase {
-	return http_tes.HttpCase{
-		Desc:    "配置管理-新增",
-		Method:  "POST",
-		Path:    "/setting/create",
-		Headers: map[string]string{"Content-Type": "application/json"},
-		Body: fmt.Sprintf(`{
-				  "data": [
-					{
-					  "namespace": "%s",
-					  "category": "%s",
-					  "name": "%s",
-					  "content": {
-						"field1": "aaaaa",
-						"field2": [1,2,3,4,5],
-						"field3": ["a","b","c"]
-					  }
-					}
-				  ]
-				}`, namespace, category, name),
-		ShowBody: true,
-		Code:     "200",
-		ValidateFunc: []http_tes.ValidateFunc{
-			func(t *testing.T, resp *http_tes.Response) {
-				res := resp.Resp.Result.(map[string]interface{})
-				assert.NotNil(t, res["data"])
-				f(res)
-			},
-		},
-	}
-}
-
-func updateByIdCase(id string, updatedAt float64, namespace, name, category string, f func(resp map[string]interface{})) http_tes.HttpCase {
-	return http_tes.HttpCase{
-		Desc:    "配置管理-根据ID更新",
-		Method:  "POST",
-		Path:    "/setting/update",
-		Headers: map[string]string{"Content-Type": "application/json"},
-		Body: fmt.Sprintf(`{
-				  "data": [
-					{
-					  "id": "%s",
-                      "updated_at": %d,
-					  "category": "%s",
-					  "namespace": "%s",
-					  "name": "%s",
-					  "content": {
-						"field1": "aaaaa",
-						"field2": [1,2,3,4,5],
-						"field3": ["a","b","c"]
-					  }
-					}
-				  ]
-				}`, id, int(updatedAt), category, namespace, name),
-		ShowBody: true,
-		Code:     "200",
-		ValidateFunc: []http_tes.ValidateFunc{
-			func(t *testing.T, resp *http_tes.Response) {
-				res := resp.Resp.Result.(map[string]interface{})
-				assert.NotNil(t, res["data"])
-				f(res)
-			},
-		},
-	}
-}
-
-func query(id string, f func(resp map[string]interface{})) http_tes.HttpCase {
-	return http_tes.HttpCase{
-		Desc:    "配置管理-查询校验",
-		Method:  "POST",
-		Path:    "/setting/query",
-		Headers: map[string]string{"Content-Type": "application/json"},
-		Body: fmt.Sprintf(`{
-								   "filters": [
-										{
-											"logical_operator": "and",
-											"column": "id",
-											"operator": "=",
-											"value": "%s"
-										}
-									]
-								}`, id),
-		ShowBody: true,
-		Code:     "200",
-		ValidateFunc: []http_tes.ValidateFunc{
-			func(t *testing.T, resp *http_tes.Response) {
-				res := resp.Resp.Result.(map[string]interface{})
-				assert.NotNil(t, res["data"])
-				f(res)
-			},
-		},
-	}
-}
-
-func del(id string, updatedAt float64, f func(resp map[string]interface{})) http_tes.HttpCase {
-	return http_tes.HttpCase{
-		Desc:    "配置管理-根据ID删除",
-		Method:  "POST",
-		Path:    "/setting/delete",
-		Headers: map[string]string{"Content-Type": "application/json"},
-		Body: fmt.Sprintf(`{
-				  "data": [
-					{
-					  "id": "%s",
-                      "updated_at": %d
-					}
-				  ]
-				}`, id, int(updatedAt)),
-		ShowBody: true,
-		Code:     "200",
-		ValidateFunc: []http_tes.ValidateFunc{
-			func(t *testing.T, resp *http_tes.Response) {
-				res := resp.Resp.Result.(map[string]interface{})
-				assert.NotNil(t, res["rows_affected"])
-				f(res)
-			},
-		},
+			change := map[string]any{
+				"namespace": "changed_ns", "category": "changed_category", "name": name + "_changed",
+				"content": map[string]any{"field1": "after"},
+			}
+			request := map[string]any{}
+			if tc.explicitColumns {
+				request["columns"] = []string{"namespace", "category", "name", "content"}
+			}
+			if tc.method == "update" {
+				change["id"] = id
+				change["updated_at"] = created[0].UpdatedAt
+				request["data"] = []map[string]any{change}
+			} else {
+				request["filters"] = filters
+				request["data"] = change
+			}
+			settingRequest(t, tc.method, request)
+			rows := query()
+			require.Len(t, rows, 1)
+			assert.Equal(t, namespace, rows[0].Namespace)
+			assert.Equal(t, name, rows[0].Name)
+			assert.Equal(t, category, rows[0].Category)
+			assert.Equal(t, "after", rows[0].Content["field1"])
+		})
 	}
 }

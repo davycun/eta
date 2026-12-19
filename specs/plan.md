@@ -10,7 +10,7 @@
 
 **测试环境验证**　按 [README](../readme.md#快速开始) 的模板，在独立端口使用 PostgreSQL 18 与 Redis 8 运行编译后的 Eta 和测试二进制。服务与进程内依赖健康检查均通过，`http_tes` 新用例连续两轮通过。重新测试时使用独立的 `.local/config_local.yml`。
 
-**待处理的回归**　[setting.TestCRUD](../pkg/module/setting/http_test.go) 的更新后查询发现 namespace、category、name 被改写。检查 [removeUpdateField](../pkg/module/setting/setting_srv/service_callback.go) 中未填充的字段名切片，保留已有断言。复现命令为 `go test ./pkg/module/setting -run '^TestCRUD$' -count=1`。
+**已修复的回归**　[Setting 实体](../pkg/module/setting/entity.go) 使用 GORM 创建时写入标签保护 namespace、category、name。2026-12-19 使用现有 `.local/config_local.yml` 和维护者启动的 PostgreSQL、Redis，执行 `go test ./pkg/module/setting -run '^TestCRUD$' -count=2`。按 ID 和按条件更新分别覆盖传入与省略 columns 的情况，[四个子用例](../pkg/module/setting/http_test.go) 均连续两轮通过，验证了定位字段保持不变、content 正常修改和测试数据清理。后续集成测试默认复用本地服务。
 
 下一项是[阶段 2 的 File 数据模型](file/database.md)。对照 [EntityConfig](../pkg/eta/datin/entity_config.go) 及现有表名约定，确定 t_file 字段、联合唯一索引与内部 API 限制，先补迁移和隔离测试。上传调用 [ResolveStorage](../pkg/module/setting/config_storage.go) 固定实际实例编码。t_file_upload 的分片细节在阶段 3 验证。File、Drive 尚未发布。
 
