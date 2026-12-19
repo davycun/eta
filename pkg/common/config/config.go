@@ -8,7 +8,6 @@ import (
 	"github.com/davycun/eta/pkg/common/utils/bean"
 	link "github.com/duke-git/lancet/v2/datastructure/link"
 	"github.com/duke-git/lancet/v2/slice"
-	jsoniter "github.com/json-iterator/go"
 	"gopkg.in/yaml.v3"
 )
 
@@ -65,10 +64,6 @@ func LoadConfig(cfgFile string, argConfig *Configuration) *Configuration {
 
 	destConfig := mergeConfiguration(confLink)
 	checkRequiredCfg(destConfig)
-	marshal, err := jsoniter.Marshal(destConfig)
-	if err == nil {
-		logger.Debugf("config: %s", marshal)
-	}
 	dorm.RawFetchCache = destConfig.Server.RawFetchCache
 
 	return destConfig

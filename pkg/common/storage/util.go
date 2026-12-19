@@ -64,7 +64,6 @@ func S3Client(platform string, accessKey, secretKey, endpoint string, region str
 		config.WithRegion(region),
 		config.WithCredentialsProvider(credentials.NewStaticCredentialsProvider(accessKey, secretKey, "")),
 		config.WithEndpointResolverWithOptions(endpointResolver),
-		config.WithClientLogMode(aws.LogRetries|aws.LogRequestWithBody|aws.LogResponseWithBody|aws.LogRequestEventMessage|aws.LogResponseEventMessage|aws.LogSigning),
 	)
 	if err != nil {
 		return nil, err
@@ -99,7 +98,6 @@ func buildLocalPreSignedParam(host, objKey string, lifetimeSecs int64, appId str
 	cre := fmt.Sprintf("%s/%s", appId, uId)
 
 	toSignStr := fmt.Sprintf("%s%s%s%s%s", host, objKey, date, expired, cre)
-	logger.Debugf("toSignStr: %s, key: %s", toSignStr, algoKey)
 
 	params := url.Values{} //拼接query参数
 	params.Add(ParamKeyAlgorithm, DefaultAlgorithm)
@@ -162,7 +160,6 @@ func VerifyLocalPreSignedParam(c *gin.Context, filepath string) (aId, uId string
 
 	switch algoStr {
 	case DefaultAlgorithm:
-		logger.Debugf("toSignStr: %s, key: %s", toSignStr, algoKey)
 		newSignStr := dongle.Encrypt.FromString(toSignStr).ByHmacSha256(utils.StringToBytes(algoKey)).ToHexString()
 		if newSignStr != signStr {
 			logger.Warnf("签名不匹配")

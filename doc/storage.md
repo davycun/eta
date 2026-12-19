@@ -50,6 +50,53 @@ const objects = await api("/storage/list_objects?prefix=" +
 
 先检查存储配置、文件类型白名单与批量大小。公共下载接口 /storage/public/pre_sign/download 还要求设置公共目录。跨域直传时由存储平台允许前端来源。
 
+## Go 服务端使用多实例
+
+原有 HTTP 接口使用顶层 platform、root_folder 等配置。新服务可在同一份 setting 中增加 default_code 和 instances。下面是保留原 HTTP 存储并单独配置两个本地实例的示例。
+
+```json
+{
+  "platform": "local",
+  "root_folder": "/data/eta/app1/legacy",
+  "forward_path": "/eta",
+  "default_code": "primary",
+  "instances": {
+    "primary": {"driver": "local", "config": {"root_folder": "/data/eta/app1/primary"}},
+    "archive": {"driver": "local", "config": {"root_folder": "/data/eta/app1/archive"}}
+  }
+}
+```
+
+上传时记录 ResolveStorage 返回的实际编码和对象相对键。读取时使用记录中的编码。以下示例在已有 APP 数据库连接的 Go 服务中调用，ctx 为标准 context.Context，src 为 io.Reader，size 为准确字节数。
+
+```go
+cfg, ok := setting.GetStorageConfig(appDB)
+if !ok {
+    return errors.New("无法加载存储配置")
+}
+code, driver, err := cfg.ResolveStorage("")
+if err != nil {
+    return err
+}
+if err := driver.Put(ctx, key, src, size); err != nil {
+    return err
+}
+// 将 code 和 key 保存在业务记录中。这里演示按相同编码取回对象。
+_, reader, err := cfg.ResolveStorage(code)
+if err != nil {
+    return err
+}
+body, err := reader.Open(ctx, key)
+if err != nil {
+    return err
+}
+defer body.Close()
+_, err = io.Copy(dst, body)
+return err
+```
+
+仅有原配置时，实例编码为 default。切换默认存储时保留所有历史编码对应的空间。未知编码会报错。每个 APP 应独立分配存储空间。实例的 S3 凭据引用、第三方工厂和临时磁盘要求见[存储设计](../specs/file/storage.md)。
+
 ## 源码入口
 
 [storage/init.go](../pkg/module/storage/init.go) · [storage/controller.go](../pkg/module/storage/controller.go) · [storage/entity.go](../pkg/common/storage/entity.go)
