@@ -6,7 +6,11 @@
 
 **2026-12-19 · 阶段 1 已完成本地实现与隔离验证，外部联调待补**
 
-[Storage 基础层](file/tasks.md#存储基础层)已实现。两个 Storage 包的回归和竞态测试通过，见[验证记录](file/tasks.md#验证记录)。真实 MinIO、OSS、数据库配置刷新和完整 HTTP 链路尚未联调。现有 setting 集成测试会自动初始化服务，先准备隔离环境。
+[Storage 基础层](file/tasks.md#存储基础层)已实现。两个 Storage 包的回归和竞态测试通过，见[验证记录](file/tasks.md#验证记录)。真实 MinIO、OSS、数据库配置刷新和完整 HTTP 链路尚未联调。
+
+**测试环境验证**　按 [README](../readme.md#快速开始) 的模板，在独立端口使用 PostgreSQL 18 与 Redis 8 运行编译后的 Eta 和测试二进制。服务与进程内依赖健康检查均通过，`http_tes` 新用例连续两轮通过。重新测试时使用独立的 `.local/config_local.yml`。
+
+**待处理的回归**　[setting.TestCRUD](../pkg/module/setting/http_test.go) 的更新后查询发现 namespace、category、name 被改写。检查 [removeUpdateField](../pkg/module/setting/setting_srv/service_callback.go) 中未填充的字段名切片，保留已有断言。复现命令为 `go test ./pkg/module/setting -run '^TestCRUD$' -count=1`。
 
 下一项是[阶段 2 的 File 数据模型](file/database.md)。对照 [EntityConfig](../pkg/eta/datin/entity_config.go) 及现有表名约定，确定 t_file 字段、联合唯一索引与内部 API 限制，先补迁移和隔离测试。上传调用 [ResolveStorage](../pkg/module/setting/config_storage.go) 固定实际实例编码。t_file_upload 的分片细节在阶段 3 验证。File、Drive 尚未发布。
 

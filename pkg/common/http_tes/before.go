@@ -51,6 +51,5 @@ func Login(account, password string) (appId, userId, token string, err error) {
 	}
 	appId = d["app"].(map[string]interface{})["id"].(string)
 	userId = d["user"].(map[string]interface{})["id"].(string)
-	logger.Infof("登录返回的token是：%s\n", rs.Result.Authorization)
 	return
 }
