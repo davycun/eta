@@ -15,11 +15,6 @@ import (
 func modifyCallback(cfg *hook.SrvConfig, pos hook.CallbackPosition) error {
 	return caller.NewCaller().
 		Call(func(cl *caller.Caller) error {
-			return hook.BeforeUpdate(cfg, pos, func(cfg *hook.SrvConfig, oldValues []reflect.Value, newValues []reflect.Value) error {
-				return removeUpdateField(cfg)
-			})
-		}).
-		Call(func(cl *caller.Caller) error {
 			return hook.AfterCreate(cfg, pos, func(cfg *hook.SrvConfig, newValues []reflect.Value) error {
 				setting.HasCacheAll(cfg.TxDB, false)
 				return nil
@@ -40,31 +35,6 @@ func modifyCallback(cfg *hook.SrvConfig, pos hook.CallbackPosition) error {
 		Call(func(cl *caller.Caller) error {
 			return hook.AfterUpdate(cfg, pos, notifyConfigChanged)
 		}).Err
-}
-
-// removeUpdateField 移除不可更新字段
-func removeUpdateField(cfg *hook.SrvConfig) error {
-	fields := []string{"namespace", "category", "name"}
-	entityFieldNames := make([]string, len(fields))
-
-	cfg.Param.Columns = slice.Filter(cfg.Param.Columns, func(index int, item string) bool {
-		return !slice.Contain(fields, item)
-	})
-
-	for _, v := range cfg.Values {
-		for _, f := range entityFieldNames {
-			var fld reflect.Value
-			if v.Kind() == reflect.Ptr || v.Kind() == reflect.Interface {
-				fld = v.Elem().FieldByName(f)
-			} else {
-				fld = v.FieldByName(f)
-			}
-			if fld.IsValid() && !fld.IsZero() {
-				fld.SetZero()
-			}
-		}
-	}
-	return nil
 }
 
 func notifyConfigChanged(cfg *hook.SrvConfig, oldValues []reflect.Value, newValues []reflect.Value) error {

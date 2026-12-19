@@ -20,9 +20,9 @@ import (
 // 3. 综上，所以LocalDB和AppDB中都存在Setting，并且LocalDB中的Setting是所有AppDB中的大合集，各自AppDB只能看到自己的配置
 type Setting struct {
 	entity.BaseEntity
-	Namespace string     `json:"namespace,omitempty" gorm:"column:namespace;comment:命名空间" binding:"required"`
-	Category  string     `json:"category,omitempty" gorm:"column:category;comment:类别" binding:"required" `
-	Name      string     `json:"name,omitempty" gorm:"column:name;comment:名称" binding:"required" `
+	Namespace string     `json:"namespace,omitempty" gorm:"column:namespace;<-:create;comment:命名空间" binding:"required"`
+	Category  string     `json:"category,omitempty" gorm:"column:category;<-:create;comment:类别" binding:"required" `
+	Name      string     `json:"name,omitempty" gorm:"column:name;<-:create;comment:名称" binding:"required" `
 	Content   ctype.Json `json:"content,omitempty" gorm:"column:content;serializer:json;comment:具体配置内容"`
 }
 
