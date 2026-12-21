@@ -1,12 +1,12 @@
 # 新增实体、服务和回调
 
-[文档首页](guide.md) · [架构图](architecture.md) · [迁移](migration.md)
+[文档首页](readme.md) · [架构图](architecture.md) · [迁移](modules/migration/readme.md)
 
 ## 选择接入方式
 
 | 需求 | 实现位置 |
 | --- | --- |
-| 表单随应用变化 | [模板](template.md) 和 [动态数据](data.md) |
+| 表单随应用变化 | [模板](modules/template/examples.md) 和 [动态数据](modules/data/readme.md) |
 | 固定字段、默认读写 | Go 实体与 EntityConfig |
 | 在写入或查询前后增加处理 | hook.AddModifyCallback 或 hook.AddRetrieveCallback |
 | 独立业务操作 | 自定义 Service 与 controller.Publish |

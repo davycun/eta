@@ -8,14 +8,18 @@
 
 | 模块 | 主要需求 | 设计状态 | 开发进度 |
 | --- | --- | --- | --- |
-| [通用文件服务（File）](file/readme.md) | 存储驱动、上传与续传、去重、两种访问 URL | [业务授权与签发边界已确认](file/design.md) | [Storage 本地验证通过，待外部联调](file/tasks.md#验证记录) |
-| [文件资源管理（Drive）](drive/readme.md) | 目录、个人与团队文件、共享、权限继承 | [依赖 File](drive/design.md) | [代码未开始](drive/tasks.md) |
+| [通用文件服务（File）](file/readme.md) | 存储驱动、上传与续传、去重、两种访问 URL | [业务授权与签发边界已确认](file/design.md) | [统一上传、断点续传与上传记录验证通过](file/tasks.md#验证记录) |
+| [文件资源管理（Drive）](drive/readme.md) | 目录、个人与团队文件、共享、权限继承 | [依赖 File](drive/design.md) | [目录和授权 HTTP 已接入](drive/tasks.md) |
 
-详见[开发顺序与阶段验收](plan.md#开发顺序与阶段验收)。合同、头像等模块可直接使用 File。
+详见[开发顺序与阶段验收](plan.md#开发顺序与阶段验收)。合同等业务可[选择依赖 Drive 或 File](file/design.md#业务授权)，由业务自己的预览、下载接口独立授权。
+
+## 框架能力规划
+
+[运行时 API 发现与文档生成](api-discovery/readme.md)处于需求讨论阶段。[静态接口契约](../openapi/readme.md)已覆盖字典和动态数据的十项通用操作。
 
 ## 维护约定
 
 - 每个模块的 `readme.md` 负责导航和阶段说明。先读 `requirements.md` 了解用户场景和验收标准，再读 `design.md` 了解技术方案。
 - 根据复杂度增设数据库、权限、存储和 API 等专项设计。每项规则在一处维护完整定义，其他文档链接引用。
 - 在 `tasks.md` 维护任务和验证结果。阶段变化时同步模块入口和本页。简单模块可合并章节。
-- `specs/` 供开发者和编程工具规划实现。功能发布后，在 [doc/](../doc/guide.md) 提供使用文档，在 [skills/](../skills/README.md) 提供 AI 调用指南。
+- `specs/` 供开发者和编程工具规划实现。功能发布后，在 [doc/](../doc/readme.md) 提供使用文档，在 [skills/](../skills/readme.md) 提供 AI 调用指南。

@@ -16,6 +16,12 @@ def main():
     names = sorted(available) if args.skills == ["all"] else sorted(set(args.skills))
     if not names or not set(names).issubset(available):
         parser.error("Choose all or names from " + ", ".join(sorted(available)))
+    consumers = {"eta-data", "eta-template", "eta-user", "eta-dict", "eta-dept",
+                 "eta-role", "eta-app", "eta-authorize", "eta-setting", "eta-stats"}
+    if consumers.intersection(names) and "eta-api" not in names:
+        if "eta-api" not in available:
+            parser.error("Missing eta-api. Use a complete checkout of skills/.")
+        names.append("eta-api")
     roots = {"codex": ".agents", "claude": ".claude"}
     targets = []
     for tool, folder in roots.items():

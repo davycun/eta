@@ -1,6 +1,6 @@
 # 架构、启动与请求链路
 
-[文档首页](guide.md) · [扩展指南](extension.md) · [数据库迁移](migration.md)
+[文档首页](readme.md) · [扩展指南](extension.md) · [数据库迁移](modules/migration/readme.md)
 
 Eta 在一个 Go 进程内装配多个业务模块。Gin 负责 HTTP 请求，GORM 与数据库适配层处理持久化。Controller 和 Service 都有默认实现，模块可以替换具体服务或注册回调。实体配置把这些部分关联起来。
 

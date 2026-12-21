@@ -1,6 +1,6 @@
 # 统计、分组与窗口查询
 
-[文档首页](guide.md) · [前端接入](client.md) · [通用接口](api.md)
+[文档首页](readme.md) · [前端接入](client.md) · [通用接口](api.md)
 
 ## 工作原理
 

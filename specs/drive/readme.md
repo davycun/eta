@@ -2,9 +2,9 @@
 
 [需求总览](../readme.md) · [开发计划](../plan.md) · [开发任务](tasks.md)
 
-Drive 管理个人文件、团队目录和内部共享，复用 Eta RBAC。通过 [File](../file/readme.md) 存取内容。其他业务无需依赖 Drive。
+Drive 管理个人文件、团队目录和内部共享，复用 Eta RBAC。通过 [File](../file/readme.md) 存取内容。其他业务可选择[引用 Drive 或直接引用 File](design.md#其他业务引用-drive-文件)，均通过自己的接口授权。
 
-**阶段**　架构已确认，接口为设计草案，尚未编码。计划包名 `pkg/module/drive`，路由前缀 `/drive`。发布后补齐 `doc/drive.md` 和 `skills/eta-drive`。
+**阶段**　[Go 实现](../../pkg/module/drive)已开始，目录操作、三种视图、授权与撤权、权限校验、管理员审计与内部签发可见[验证记录](tasks.md#验证记录)。目录和授权 HTTP 已接入，见[前端指南](../../doc/modules/drive/examples.md)和 [Skill](../../skills/eta-drive/SKILL.md)。
 
 | 文档 | 内容 |
 | --- | --- |

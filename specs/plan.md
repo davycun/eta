@@ -4,7 +4,7 @@
 
 ## 当前接续点
 
-**2026-12-19 · 阶段 1 已完成本地实现与隔离验证，外部联调待补**
+**2026-12-21 · File 已增加统一上传 HTTP 接口及按用户验证绑定资格的能力**
 
 [Storage 基础层](file/tasks.md#存储基础层)已实现。两个 Storage 包的回归和竞态测试通过，见[验证记录](file/tasks.md#验证记录)。真实 MinIO、OSS、数据库配置刷新和完整 HTTP 链路尚未联调。
 
@@ -12,7 +12,17 @@
 
 **已修复的回归**　[Setting 实体](../pkg/module/setting/entity.go) 使用 GORM 创建时写入标签保护 namespace、category、name。2026-12-19 使用现有 `.local/config_local.yml` 和维护者启动的 PostgreSQL、Redis，执行 `go test ./pkg/module/setting -run '^TestCRUD$' -count=2`。按 ID 和按条件更新分别覆盖传入与省略 columns 的情况，[四个子用例](../pkg/module/setting/http_test.go) 均连续两轮通过，验证了定位字段保持不变、content 正常修改和测试数据清理。后续集成测试默认复用本地服务。
 
-下一项是[阶段 2 的 File 数据模型](file/database.md)。对照 [EntityConfig](../pkg/eta/datin/entity_config.go) 及现有表名约定，确定 t_file 字段、联合唯一索引与内部 API 限制，先补迁移和隔离测试。上传调用 [ResolveStorage](../pkg/module/setting/config_storage.go) 固定实际实例编码。t_file_upload 的分片细节在阶段 3 验证。File、Drive 尚未发布。
+阶段 2 已接入 [File 服务端](file/api.md) 与临时 URL 取流。见[测试记录](file/tasks.md#验证记录)。已确认[各业务入口独立授权](file/design.md#业务授权)，附件绑定由业务校验。[故障补偿与隔离测试](file/tasks.md#验证记录)连续两轮通过竞态检查。
+
+阶段 3 已实现 [t_file_upload 与续传](file/upload.md)，默认 50 MiB 以内普通上传，超过时每片 5 MiB、前端并发 3。新分片确认后有效期重置为 24 小时。已验证新进程恢复、62 MiB 实传、并发完成和过期回收，详见[验证记录](file/tasks.md#验证记录)。业务 HTTP 断开、存储外部联调及保留对象的后续核对仍列在 [File 任务](file/tasks.md#file-基础能力)。
+
+[File 上传接口](file/api.md#file-上传接口)已接入。上传成功后写入 [t_file_upload_record](file/database.md#上传记录)，新增附件由业务方调用 CheckUploadPermission。各业务仍独立提供预览及下载接口。Drive 后续提供同类上传入口，复用 File 函数并返回 drive_id。
+
+当前处于[阶段 4 Drive](drive/tasks.md#文件与目录管理)。已实现目录写入、授权继承、附件选择校验与内部签发的 Go 函数。已完成[三种视图与目录查询](drive/api.md#服务端目录查询)、授权后分页及现有 Drive 操作的管理员审计。已接入[直接授权、撤权及审计](drive/permissions.md#授权维护)，通用授权写入已增加保护。已接入[目录和授权 HTTP 接口](../doc/modules/drive/examples.md)，下一步实现 Drive 上传和受控访问，补充跨 APP 实库验证。接入 [File 分片函数](file/api.md#分片调用示例)时保持业务鉴权，完成[跨入口验收](drive/permissions.md#跨入口验收)。File、Drive 尚未发布。
+
+## 文档建设进度
+
+第一批已建立[通用操作和 Filters](../doc/api/readme.md)、[模块样板](../doc/readme.md#通用-api-与模块参考)及 [uv 构建工具](../openapi/readme.md)。下一批逐模块核实字段可写性、专用路由和权限差异，扩充 OpenAPI 覆盖。运行时元数据发现单独按[需求](api-discovery/readme.md)讨论。
 
 ## 设计完成情况
 
@@ -22,10 +32,10 @@
 | --- | --- | --- |
 | Storage、File、Drive 分层 | 已确认 | [File 架构](file/design.md)与 [Drive 架构](drive/design.md)。普通业务可直接引用 t_file |
 | 驱动、流式读写及多实例 | 已确认 | [存储设计](file/storage.md)。兼容旧配置，支持第三方注册，S3 已支持指定环境变量名 |
-| 普通上传、秒传、分片和续传 | 已确认 | [上传设计](file/upload.md)。阈值边界、计量单位及任务到期起算点待定 |
-| 表级去重与业务附件授权 | 已确认 | [去重](file/design.md#文件去重与秒传)和[业务授权](file/design.md#业务授权)。绑定上传结果时如何证明使用资格待定 |
-| 访问地址与有效期 | 已确认 | [签发模式](file/design.md#签发模式)为 Auto、Proxy、Direct。File Token 默认 5 分钟，可配置、可复用。直连时效及签名执行失败策略待定 |
-| Drive RBAC 与目录继承 | 已确认 | [权限设计](drive/permissions.md)。源目录移出权限、同名处理和更新白名单待定 |
+| 普通上传、秒传、分片和续传 | 已确认 | [上传设计](file/upload.md)。普通上传默认 50 MiB 含边界，分片从最后一次成功确认新分片起算 |
+| 表级去重与业务附件授权 | 已确认 | [去重](file/design.md#文件去重与秒传)和[业务授权](file/design.md#业务授权)。业务按依赖保存 drive_id 或 file_id，调用相应内部函数，权限不随引用继承 |
+| 访问地址与有效期 | 已确认 | [签发模式](file/design.md#签发模式)为 Auto、Proxy、Direct。File Token 默认 5 分钟，可配置、可复用。直连暂用独立 300 秒配置，签名失败返回错误 |
+| Drive RBAC 与目录继承 | 已确认 | [权限设计](drive/permissions.md)。同名自动编号，移动要求源目录 Edit，更新仅允许 name、parent_id、inherit_auth 并逐项鉴权 |
 | 数据库字段、约束和 API | 草案 | [File 数据库](file/database.md)、[File 接口](file/api.md)、[Drive 数据库](drive/database.md)、[Drive 接口](drive/api.md)，在相应阶段定稿 |
 | 孤立附件清理与预览 | 后续讨论 | [File 后续阶段](file/tasks.md#后续阶段)。跨业务引用不明时保留物理文件，kkFileView 后续联调 |
 

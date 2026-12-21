@@ -1,6 +1,6 @@
 # Eta
 
-[完整开发指南](doc/guide.md) · [AI 技能安装指南](skills/README.md) · [会议室预约示例](demo/room-booking/README.md) · [前端接入](doc/client.md) · [通用接口](doc/api.md) · [巡检表单实战](doc/template.md)
+[完整开发指南](doc/readme.md) · [AI 技能安装指南](skills/readme.md) · [会议室预约示例](demo/room-booking/README.md) · [前端接入](doc/client.md) · [通用接口](doc/api.md) · [巡检表单实战](doc/modules/template/examples.md)
 
 Eta 是一个用 Go 编写、基于 Gin 和 GORM 的 Web 应用框架。仓库提供了可直接启动的后台服务，内置应用管理、组织与权限、动态表单、数据查询、文件存储和变更订阅等模块。
 
@@ -62,7 +62,7 @@ curl -fsS http://127.0.0.1:8080/health
 curl -fsS 'http://127.0.0.1:8080/health?middleware=database,redis'
 ```
 
-第一条应返回 `"message":"ok"`。第二条还应返回 HTTP 200，且 `database.health` 和 `redis.health` 均为 true。确认目标应用的[迁移范围](doc/migration.md)后再调试业务接口。
+第一条应返回 `"message":"ok"`。第二条还应返回 HTTP 200，且 `database.health` 和 `redis.health` 均为 true。确认目标应用的[迁移范围](doc/modules/migration/readme.md)后再调试业务接口。
 
 #### 3. 断点调试
 
@@ -213,7 +213,7 @@ iface.EntityConfig{
 | 分页、详情、计数 | `/query`、`/detail/:id`、`/count` | [columns、filters、order_by、page_num、page_size](pkg/core/dto/retrieve.go) |
 | 分组统计 | `/aggregate` | [group_columns、aggregate_columns、having](pkg/core/dto/aggregate.go) |
 | 分区查询 | `/partition` | `partition_columns`、`distinct` |
-| 导入、导出预留接口 | `/import`、`/export` | 默认处理器尚未实现，详见[任务说明](doc/task.md) |
+| 导入、导出预留接口 | `/import`、`/export` | 默认处理器尚未实现，详见[任务说明](doc/modules/task/readme.md) |
 
 `/list` 是用户、部门、字典等模块自行发布的接口。新实体默认提供 `/query`，需要列表专用逻辑时再注册 `/list`。
 
@@ -325,7 +325,7 @@ iface.EntityConfig{
 | [变更订阅](pkg/module/subscribe) | 在 `/subscriber` 中配置目标表 `target`、回调 `url` 与请求头。数据变更后，可从 `/publish` 查看推送状态、响应和次数。 |
 | [短信](pkg/module/sms) | 配置短信服务后，通过 `/sms/send_verify_code` 发送验证码。短信任务和接收目标分别对应 `/sms_task`、`/sms_target`。 |
 | [请求转发](pkg/module/forward) | 通过 `/forward/` 下的厂商标识与后续路径分发请求。新增对接方时从 [转发入口](pkg/module/forward/forward_srv/init.go) 跟踪处理逻辑。 |
-| [传输加密](pkg/module/security) | 客户端接入时查看 `/security/public_key`、`/security/update_transfer_key` 与[传输加密说明](doc/security.md)。 |
+| [传输加密](pkg/module/security) | 客户端接入时查看 `/security/public_key`、`/security/update_transfer_key` 与[传输加密说明](doc/modules/security/readme.md)。 |
 | [缓存](pkg/module/cache) | 运维排查时可通过 `/cache/scan` 和 `/cache/detail/:key` 查看缓存。写入和删除会改变运行状态，应限制管理接口的访问范围。 |
 | [索引重建](pkg/module/reload) | 接入 Elasticsearch 后，`/reload/db2es` 提供从数据库重新加载数据的入口。连接检查可用 `GET /health?middleware=es`。 |
 

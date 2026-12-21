@@ -6,21 +6,60 @@
 
 依赖 [File 基础能力](../file/tasks.md#file-基础能力)及[分片与续传](../file/tasks.md#分片与续传)。
 
-- [ ] 注册 t_drive，确认目录重名策略、移出所需权限和通用更新字段白名单。
+- [x] 注册 t_drive，确认目录重名策略、移出所需权限和通用更新字段白名单。
 - [ ] 逐项验证[框架授权行为](permissions.md#开发前需要验证的框架行为)，修正经测试确认的问题，回归其他模块。
-- [ ] 实现个人根目录、团队授权、与我共享、继承与中断、管理员访问审计。
+- [x] 实现个人根目录、团队根目录、与我共享、继承与中断，以及查询、目录写入和附件选择的管理员审计。
+- [x] 在 Go 层实现目录查询、当前视图搜索、权限过滤后计数和分页。
+- [x] 实现团队与个人共享的授权、撤权及审计，验证通用授权接口不会绕过 Drive Admin。
+- [ ] 为后续上传、下载、复制和删除补齐管理员审计。
 - [ ] 确认[接口草案](api.md)中的枚举、字段、错误码与专用路由，补充前端调用示例。
-- [ ] 接入目录查询、新建、重命名、移动、文件复制及删除，防止循环引用和越权更新。
+- [x] 实现目录新建、自动编号、重命名、移动、切换继承和批量更新的 Go 函数。
+- [x] 接入目录查询、新建、重命名、移动、授权和撤权 HTTP，防止循环引用和越权更新。
+- [ ] 接入文件复制和删除。
 - [ ] 验证[权限场景](permissions.md#验收场景)，包括批量操作和跨 APP 拒绝访问。
-- [ ] 验证 Drive 授权后调用 File，两种 URL 均不能绕过业务授权。
+- [ ] 接入[目录上传](api.md#目录上传)，复用 File Go 函数并返回 drive_id。验证目录授权和重复完成幂等。
+- [x] 实现 drive.CheckFilePermission，验证批量选择及 Read 与 Usage 组合。
+- [x] 实现 [Drive 内部签发函数](api.md#内部签发函数)，验证当前 APP 解析、目录拒绝、用途与模式传递、缺失关联处理。不得发布裸签发路由。
+- [ ] 实现 Drive 自身的访问接口，先校验 Read、Usage 和数据范围，再调用内部函数。
+- [ ] 用示例业务执行[跨入口验收](permissions.md#跨入口验收)，验证两种依赖、反向撤权、伪造附件关联和拒绝时不签发。
 
 ## 发布验收
 
 - [ ] 验收目录文件和业务附件两种入口，验证解除目录引用后仍被业务使用的文件不会被清理。
 - [ ] 执行[功能验收](requirements.md)，记录兼容性测试结果及未验证的存储环境。
-- [ ] 发布后补齐 doc/drive.md、skills/eta-drive 及其索引，同步模块入口和需求总览。
+- [ ] 发布后补齐 doc/modules/drive/examples.md、skills/eta-drive 及其索引，同步模块入口和需求总览。
 - [ ] 使用前端 Demo 验证 File、Drive 接口和 Skill，覆盖上传、目录授权与受控下载。
 
 ## 验证记录
 
-尚未执行开发验证。按任务记录日期、环境、实际命令或操作、结果和未覆盖项。
+### 2026-12-21 · 目录写入与权限
+
+使用本地配置中的 PostgreSQL 和 Redis。Drive 测试数据在事务中回滚，文件读取使用临时本地磁盘。
+
+- `go test ./pkg/module/drive -count=1` 最初复现数据范围和直接授权分别多返回一条记录。修复后验证列表及总数、两种条件取交集。通用事务入口按表名或配置名拒绝未开放 API 的 Drive 和 File 实体。
+- `go test ./pkg/module/drive -race -count=2 -shuffle=on` 两轮通过。覆盖角色与部门授权合并、撤权、继承中断、直接授权、数据范围、APP 上下文不一致、目录同名、越权批量回滚、移动扩大权限、版本冲突及目录环。
+- `go test -p 1 ./pkg/module/drive ./pkg/module/file ./pkg/module/setting ./pkg/module/authorize/auth -count=1` 四包通过。回归中修正授权测试使用的部门地址、主部门嵌入字段映射及菜单通知查询用户 ID 的方式。登录后检查主部门 ID，验证切换部门后的菜单权限。
+- [File 的 TestBusinessAccess](../../pkg/module/file/http_test.go) 使用真实逻辑记录和物理文件。无 Drive 权限的用户无法直接选择该文件，模拟已获得合同授权后可经 Drive 或 File 内部签发并用临时 URL 取回内容。合同鉴权仍由示例假设，未实现合同模块。目录、无 file_id、未知记录和不匹配 APP 均拒绝签发。
+- 尚未验证递归数据范围、并发目录移动、多 APP 实库切换、管理员审计、完整 HTTP 流程及第三方存储。当前按层查询祖先，列表实现时需验证批量查询性能。
+
+### 2026-12-21 · 三种视图与管理员审计
+
+复用本地 PostgreSQL 和 Redis。[查询测试](../../pkg/module/drive/query_test.go)使用事务回滚，首次访问并发测试使用独立连接，结束后按随机测试用户清理根目录及授权。
+
+- `go test ./pkg/module/drive -race -count=2 -shuffle=on` 两轮通过。六个并发请求得到同一个个人根目录和一份 Admin 授权。验证团队角色、部门重复授权及撤权，直接共享不返回上级信息，继承中断和数据范围在分页前生效。验证管理员查询、新建、更新和选择附件的审计记录，包括失败回滚后的日志。
+- `go test -p 1 ./pkg/module/drive ./pkg/module/file ./pkg/module/setting ./pkg/module/authorize/auth -count=1` 四包通过。文档相对链接、章节锚点及 `git diff --check` 检查通过。
+- 当前以现有授权关系作为测试前提。授权维护、并发移动、递归数据范围、多 APP 实库、非 PostgreSQL 数据库、HTTP 调用和大目录性能尚未验收。
+
+### 2026-12-21 · 授权与撤权
+
+- [授权集成测试](../../pkg/module/drive/grant_test.go)使用本地 PostgreSQL、Redis 和进程内 Gin。验证角色授权、替换、重复撤权、保留继承权限、拒绝非法权限位及非本 APP 用户，检查成功与失败审计。
+- 通用 auth2role 五种写入、混合新增、integration 有序事务均返回 403，原授权保持不变。
+- `go test -p 1 ./pkg/module/drive ./pkg/module/file ./pkg/module/setting ./pkg/module/authorize/auth -count=1` 中 File、Setting、Auth 通过。Drive 审计断言错误依赖记录顺序，改为核对完整状态集合后 `go test ./pkg/module/drive -race -count=2 -shuffle=on` 两轮通过。
+- 尚未端到端验证角色和部门删除的级联清理、跨 APP 实库、用户和部门的正常授权及 Drive 专用 HTTP 路由。
+
+### 2026-12-21 · 目录与授权 HTTP
+
+- [路由测试](../../pkg/module/drive/routes_test.go)使用 http_tes、现有 PostgreSQL 和 Redis。固定测试身份验证六个 POST 接口、同名编号、版本冲突、字段白名单、批量移动成环回滚。临时普通用户使用短期登录令牌验证共享、撤权、越权拒绝与条件更新整批回滚。六个接口均拒绝匿名请求。
+- `go test ./pkg/module/drive -race -count=2 -shuffle=on` 两轮通过。`go test -p 1 ./pkg/module/drive ./pkg/module/file ./pkg/module/setting ./pkg/module/authorize/auth -count=1` 四包通过。
+- [前端指南](../../doc/modules/drive/examples.md)及 [Skill](../../skills/eta-drive/SKILL.md)覆盖当前六个路由。临时项目执行 `python3 skills/install.py both <临时目录> eta-drive`，两份文件均与源文件一致。相对链接与章节锚点检查通过。
+- 尚未通过多 APP 实库验证隔离，未进行浏览器或 AI 工具端到端联调。上传、受控访问、复制和删除仍待接入。

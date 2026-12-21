@@ -4,7 +4,7 @@
 
 File 负责文件上传、去重、存储与访问 URL 签发。Drive、合同和用户模块各自授权，可独立使用 File。
 
-**阶段**　Storage 基础层已实现并通过[本地验证](tasks.md#验证记录)，真实存储联调待补。File 业务接口尚未编码。计划包名 `pkg/module/file`，路由前缀 `/file`。发布后补齐 `doc/file.md` 和 `skills/eta-file`。
+**阶段**　Storage 基础层已实现并通过[本地验证](tasks.md#验证记录)，真实存储联调待补。阶段 3 已实现 [File 服务端](../../pkg/module/file) 的普通上传、授权复用、[分片与续传](upload.md)、过期回收、签发及 HTTP 取流。[HTTP 上传](api.md#file-上传接口)由 File 统一提供，Drive 可复用 Go 函数提供目录上传。业务模块负责附件绑定验证和访问申请，参见[授权边界](design.md#业务授权)。发布后补齐 `doc/modules/file/readme.md` 和 `skills/eta-file`。
 
 | 文档 | 内容 |
 | --- | --- |

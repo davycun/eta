@@ -1,31 +1,17 @@
 ---
 name: eta-api
-description: 在前端项目中实现已有 Eta 实体的 CRUD、过滤、排序和分页。用于对接 Eta 后端。
+description: 为 Eta 标准 EntityConfig 实体或 /data/{code} 动态表实现查询、增删改、Filters、分组和窗口统计。适用于生成前端请求、核对参数、处理版本冲突与条件写入。
 ---
 
-# 实体增删改查与统计
+# Eta 通用接口
 
-先确定注册前缀和字段。把筛选器映射为 filters，给更新与删除保留版本。批量操作先预览影响范围。
+先读[操作索引](references/readme.md)，按任务只加载相应接口和[过滤规则](references/filters/readme.md)。
 
-优先复用项目的请求层、表单与状态管理。示例变量和 ID 由实际项目提供。区分生成代码和执行操作，只在目标环境与操作范围已获授权时发起真实写入。交付时说明验证结果和依赖的后端配置。
-
-示例约定 api(path, body, method = "POST") 返回已解包的 result。普通请求发 JSON，Authorization 原样使用登录返回的 authorization。检查 HTTP 状态与 success 后再读结果。登录用 POST /oauth2/login 提交 username、password 和可选 app_id。部署启用传输加密时复用其协议客户端。
-
-## 路由规则
-
-路由注册器 使用实体的 BaseUrl 生成下表中的 POST 路由。用户、字典等模块额外提供 /list，普通实体可直接从 /query 开始。以下写入示例仅用于独立测试应用。
-
-| 后缀 | 请求体约定 |
-| --- | --- |
-| /query、/count | 查询参数。count 只计算数量 |
-| /detail/:id | ID 放路径，body 仍可指定 columns |
-| /create | data 是数组，单条也包数组 |
-| /update、/delete | data 是数组，每项带 id 与查询返回的 updated_at |
-| /update_by_filters | filters 指定范围，data 是单个对象 |
-| /delete_by_filters | filters 指定范围 |
-| /aggregate、/partition | 分组统计与窗口计算，见统计查询 |
-| /import、/export | 预留入口，详见任务与导入导出 |
-
+1. 确认 API 根地址、目标 APP、当前用户与实体前缀。用实际字段元数据和开放操作清单，动态表 code 从登记或模板查询获得。需要新表时使用 eta-template。Drive、File 等专用接口按各自契约处理。
+2. 复用登录态和请求封装。POST JSON，Authorization 原样传递。把 ID 保存为字符串，不将开发账号密码写入前端。
+3. 读取对应操作参考。详情取 data?.[0]，按行更新核对 err_data 与 rows_affected。移动端分页采用稳定排序。遇到缺失版本先重新查询。
+4. 写入前确认业务授权与作用范围。校验所有条件，预览命中 ID，优先版本更新。禁止空条件重试或扩大授权范围。不要自动执行文档中的写入示例。
+5. 验证成功、无数据、无权限、版本变化和零值提交，说明当前环境尚未验证的部分。默认 import、export 未实现。
 ## 分页与复合过滤
 
 ```js
