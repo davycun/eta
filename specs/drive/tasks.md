@@ -11,21 +11,21 @@
 - [x] 实现个人根目录、团队根目录、与我共享、继承与中断，以及查询、目录写入和附件选择的管理员审计。
 - [x] 在 Go 层实现目录查询、当前视图搜索、权限过滤后计数和分页。
 - [x] 实现团队与个人共享的授权、撤权及审计，验证通用授权接口不会绕过 Drive Admin。
-- [ ] 补齐复制、删除和上传失败的管理员审计，验证外层事务回滚后仍保留失败记录。
+- [ ] 补齐上传失败的管理员审计，验证外层事务回滚后仍保留失败记录。
 - [ ] 确认[接口草案](api.md)中的枚举、字段、错误码与专用路由，补充前端调用示例。
 - [x] 实现目录新建、自动编号、重命名、移动、切换继承和批量更新的 Go 函数。
 - [x] 接入目录查询、新建、重命名、移动、授权和撤权 HTTP，防止循环引用和越权更新。
-- [ ] 接入文件复制和删除。
+- [x] 接入文件复制和删除。
 - [ ] 验证[权限场景](permissions.md#验收场景)，包括批量操作和跨 APP 拒绝访问。
 - [x] 接入[目录上传](api.md#目录上传)，复用 File Go 函数并返回 drive_id。验证目录授权和重复完成幂等。
 - [x] 实现 drive.CheckFilePermission，验证批量选择及 Read 与 Usage 组合。
 - [x] 实现 [Drive 内部签发函数](api.md#内部签发函数)，验证当前 APP 解析、目录拒绝、用途与模式传递、缺失关联处理。不得发布裸签发路由。
 - [x] 实现 Drive 自身的访问接口，先校验 Read、Usage 和数据范围，再调用内部函数。
-- [ ] 用示例业务执行[跨入口验收](permissions.md#跨入口验收)，验证两种依赖、反向撤权、伪造附件关联和拒绝时不签发。
+- [x] 用示例业务执行[跨入口验收](permissions.md#跨入口验收)，验证两种依赖、反向撤权、伪造附件关联和拒绝时不签发。
 
 ## 发布验收
 
-- [ ] 验收目录文件和业务附件两种入口，验证解除目录引用后仍被业务使用的文件不会被清理。
+- [x] 验收目录文件和业务附件两种入口，验证解除目录引用后仍被业务使用的文件不会被清理。
 - [ ] 执行[功能验收](requirements.md)，记录兼容性测试结果及未验证的存储环境。
 - [ ] 发布后补齐 doc/modules/drive/examples.md、skills/eta-drive 及其索引，同步模块入口和需求总览。
 - [ ] 使用前端 Demo 验证 File、Drive 接口和 Skill，覆盖上传、目录授权与受控下载。
@@ -71,3 +71,9 @@
 - `go test -p 1 ./pkg/module/drive ./pkg/module/file ./pkg/module/setting ./pkg/module/authorize/auth -count=1` 四包通过。首次竞态检测发现后台操作日志与配置注册并发读写 Setting 默认配置表，已统一加读写锁。修复后执行 `go test ./pkg/module/file -race -run 'TestDriveUploadHTTP|TestUploadBindingRollback' -count=2` 两轮通过。
 - `./openapi/build.sh` 和 `./openapi/build.sh --check` 通过。对照实际注册核验六条新增路由。临时项目安装 eta-drive 和 eta-file 的 Codex、Claude Code 两套副本，文件内容、相对链接及章节锚点通过检查。
 - 待验证完整跨 APP HTTP、合同业务入口、真实 OSS 与 MinIO、浏览器联调和管理员上传失败审计。预览当前仅签发地址，kkFileView 转换后续接入。
+
+### 2026-12-21 · 文件复制、删除与模拟合同
+
+- [复制](../../pkg/module/drive/copy_test.go)、[删除](../../pkg/module/drive/delete_test.go)和 [HTTP](../../pkg/module/drive/routes_test.go) 验证同名编号、目标权限继承、根目录保护、显式递归、子项拒绝整批回滚、版本冲突、清除直接授权和管理员审计。
+- [模拟合同](../../pkg/module/file/contract_test.go)使用两名临时普通用户。合同授权及关联在测试内模拟，Drive HTTP、签发函数和代理取流使用实际实现。两种引用均验证预览和下载、反向撤权、伪造附件及拒绝时不签发。删除后原 drive_id 无法重新签发，之前签发的有效链接、独立副本及直接引用 file_id 的合同仍可读取。
+- `go test -p 1 ./pkg/module/drive ./pkg/module/file ./pkg/module/setting ./pkg/module/authorize/auth -count=1` 四包通过。OpenAPI 构建及 --check 通过，共 29 项操作。未开发前端演示，未新增生产合同路由。跨 APP HTTP、外部存储及上传失败审计仍待验证。

@@ -176,23 +176,8 @@ func TestUploadBindingRollback(t *testing.T) {
 func testDriveRevocation(t *testing.T, c *ctx.Context, root, id string, meta map[string]any) {
 	c = c.Clone()
 	c.SetContextIsManager(true)
-	local := global.GetLocalGorm()
-	u := user.NewTestData()
-	u.Password = ""
-	require.NoError(t, local.Create(&u).Error)
-	t.Cleanup(func() {
-		user.DelUserCache(u.ID)
-		require.NoError(t, local.Delete(&u).Error)
-	})
-	membership := user2app.User2App{}
-	membership.FromId, membership.ToId = u.ID, c.GetContextAppId()
-	require.NoError(t, local.Create(&membership).Error)
-	t.Cleanup(func() { require.NoError(t, local.Delete(&membership).Error) })
-	token := rand.Text()
-	require.NoError(t, user.StoreToken(user.TokenInfo{UserId: u.ID, AppId: c.GetContextAppId(), Token: token, ExpiredAt: time.Now().Add(time.Minute)}))
-	t.Cleanup(func() { require.NoError(t, user.DelUserToken(token)) })
-
-	to := drive.Subject{Table: constants.TableUser, ID: u.ID}
+	uid, token := newDriveUser(t, c)
+	to := drive.Subject{Table: constants.TableUser, ID: uid}
 	require.NoError(t, drive.Grant(c, root, to, auth.Read|auth.Create))
 	t.Cleanup(func() { require.NoError(t, drive.Revoke(c, root, to)) })
 	post := func(path string, body any, status int) driveResponse {
@@ -236,4 +221,25 @@ func cleanupDriveToken(t *testing.T, url string) {
 	t.Cleanup(func() {
 		global.GetRedis().Del(context.Background(), fmt.Sprintf("eta:file:read:%x", sha256.Sum256([]byte(token))))
 	})
+}
+
+func newDriveUser(t *testing.T, c *ctx.Context) (string, string) {
+	t.Helper()
+	local := global.GetLocalGorm()
+	u := user.NewTestData()
+	u.Password = ""
+	require.NoError(t, local.Create(&u).Error)
+	t.Cleanup(func() {
+		user.DelUserCache(u.ID)
+		require.NoError(t, local.Delete(&u).Error)
+	})
+	membership := user2app.User2App{}
+	membership.FromId, membership.ToId = u.ID, c.GetContextAppId()
+	require.NoError(t, local.Create(&membership).Error)
+	t.Cleanup(func() { require.NoError(t, local.Delete(&membership).Error) })
+	token := rand.Text()
+	require.NoError(t, user.StoreToken(user.TokenInfo{UserId: u.ID, AppId: c.GetContextAppId(), Token: token, ExpiredAt: time.Now().Add(time.Minute)}))
+	t.Cleanup(func() { require.NoError(t, user.DelUserToken(token)) })
+
+	return u.ID, token
 }

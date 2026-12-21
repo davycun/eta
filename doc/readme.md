@@ -74,7 +74,7 @@ Eta 是基于 Gin 与 GORM 的 Go Web 应用框架。它把用户、应用和权
 
 | 文档 | 适用场景 |
 | --- | --- |
-| [Drive 目录与共享](modules/drive/readme.md) | 个人与团队目录、搜索、移动、共享、上传续传和限时访问 |
+| [Drive 目录与共享](modules/drive/readme.md) | 个人与团队目录、搜索、移动、共享、上传续传、限时访问、复制和删除 |
 | [File 物理文件服务](modules/file/readme.md) | 普通上传、分片续传、业务附件与限时读取 |
 | [文件与对象存储](modules/storage/readme.md) | 预签名、上传、下载和对象列表 |
 | [业务短信与发送记录](modules/sms/readme.md) | 发送业务验证码与查询任务 |

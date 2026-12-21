@@ -90,3 +90,45 @@ POST /drive/access，JSON 必填 id（逻辑文件字符串 ID）、purpose（do
 ```
 
 url 为可访问的字符串地址，mode 为 proxy 或 direct，expires_at 是 RFC 3339 时间。每次调用都重新授权并签发。默认有效 300 秒，期限内可重复读取。撤权会阻止后续签发，已发链接可能持续有效至到期。禁止记录或长期保存完整链接。preview 提供文件访问地址，尚未接入 kkFileView 转换。真实 OSS 和 MinIO 直连待联调。
+
+## 复制与删除
+
+以下三个接口均用 POST、application/json 和当前登录用户的 Authorization。无 URL 参数，ID 均为字符串。复制和删除只操作当前 APP 的逻辑记录。
+
+| 路径 | 请求字段 | 权限和返回 |
+| --- | --- | --- |
+| /drive/copy | id 为源文件 ID，parent_id 为目标目录 ID，均必填。name 可选字符串，空或省略沿用原名 | 源文件 Read 和 Usage，目标目录 Create。返回 Page，data 仅含新文件 |
+| /drive/delete | data 非空数组，每项必填 id 和正整数 updated_at，ID 不可重复。recursive 可选布尔值，默认 false | 逐项 Delete，成功无 result |
+| /drive/delete_by_filters | filters 必填，规则与 update_by_filters 相同。recursive 同上 | 命中项和递归子项逐项 Delete，成功无 result |
+
+复制只支持文件。副本共用物理内容，获得独立 ID，继承目标目录权限，不复制原直接授权。重复请求会再次复制并自动编号。例如 POST /drive/copy
+
+```json
+{"id":"103","parent_id":"101"}
+```
+
+```json
+{"code":"200","success":true,"message":"ok","result":{"parent_id":"101","total":1,"data":[{"id":"104","name":"a (2).txt","type":2,"updated_at":1700000000123,"inherit_auth":true}]}}
+```
+
+删除上述副本时 POST /drive/delete
+
+```json
+{"data":[{"id":"104","updated_at":1700000000123}]}
+```
+
+按条件删除指定目录下同名子目录及全部内容时 POST /drive/delete_by_filters
+
+```json
+{"filters":[{"column":"parent_id","operator":"=","value":"101"},{"column":"name","operator":"=","value":"草稿"},{"column":"type","operator":"=","value":1}],"recursive":true}
+```
+
+两种删除成功均返回
+
+```json
+{"code":"200","success":true,"message":"ok"}
+```
+
+根目录禁止删除。非空目录必须显式设置 recursive 为布尔值 true，子项无需匹配原过滤条件。版本检查只覆盖按 ID 提交的记录。任一项失败整批回滚。400 检查字段或根目录，403 表示无权、目标不存在或条件无匹配，409 表示版本变化或非空目录。刷新后重新确认，禁止自动开启递归或重放条件删除。
+
+删除会清除直接授权，不提供恢复。Drive 不检查业务引用。已删除的 drive_id 不能再签发新链接，共用内容的其他副本及直接引用 file_id 的业务不受影响。已签发链接仍遵循原有效期。

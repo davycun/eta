@@ -1,6 +1,6 @@
 ---
 name: eta-drive
-description: 在前端项目接入 Eta Drive 我的文件、团队目录、与我共享、分页搜索、新建目录、重命名、移动、继承权限、授权和撤权。用于 /drive 下的目录共享、上传、秒传、分片续传、下载和预览。
+description: 在前端项目接入 Eta Drive 我的文件、团队目录、与我共享、分页搜索、新建目录、重命名、移动、继承权限、授权和撤权。用于 /drive 下的目录共享、文件复制、递归删除、上传、秒传、分片续传、下载和预览。
 ---
 
 # Eta Drive
@@ -49,6 +49,12 @@ await api("/drive/revoke", target)
 3. 以 APP、用户、目录和文件元数据隔离本地进度。恢复时向 /drive/upload/progress 提交 parent_id 和 task_id，按 received 补片。以相同参数调用 /drive/upload/complete。若已有 drive_id 则停止上传。409 先回查，410 重新初始化，503 先确认是否已写入。普通上传和秒传重复提交会新建文件。
 4. 保存 drive_id，使用服务端实际名称刷新目录。Drive 内下载调用 api("/drive/access", {id: row.id, purpose: "download"})，预览传 preview。默认自动选址，必要时传 mode 为 proxy。按返回地址访问，过期重新申请，禁止向第三方传 Eta 凭据。验证只读用户无法秒传或下载，撤权后无法继续上传。
 
-当前版本未开放复制和删除。业务附件预览和下载通过业务自己的授权接口完成，不将临时 URL 存为附件标识。
+## 复制与删除
+
+- 复制文件用 api("/drive/copy", {id: row.id, parent_id: target.id})，可传 name。取 result 解包后的 data[0]，副本继承目标目录权限。重试会再次复制。
+- 用户确认后调用 api("/drive/delete", {data: [{id: row.id, updated_at: row.updated_at}]})。非空目录必须明确确认全部后代都要删除才传顶层 recursive: true。禁止自动升级递归或删除根目录。
+- /drive/delete_by_filters 仅在用户明确授权批量范围时使用，传 filters 和可选 recursive。条件只筛选起始项。任一子项缺少 Delete 整批失败。409 刷新并重新确认。删除使原 drive_id 失效，可能影响合同附件，物理内容及其他副本保留。
+
+业务附件预览和下载通过业务自己的授权接口完成，不将临时 URL 存为附件标识。
 
 详见[独立接口参考](references/api.md)及[调用示例](references/examples.md)。

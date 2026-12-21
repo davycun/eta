@@ -23,6 +23,9 @@ func InitModule() {
 	group.POST("/upload/part", func(g *gin.Context) { result, err := uploadStream(g, true); respond(g, result, err) })
 	group.POST("/upload/progress", handle(taskStatus(false)))
 	group.POST("/upload/complete", handle(taskStatus(true)))
+	group.POST("/delete", handle(postDelete))
+	group.POST("/delete_by_filters", handle(postDeleteFiltered))
+	group.POST("/copy", handle(postCopy))
 	group.POST("/access", func(g *gin.Context) { g.Header("Cache-Control", "no-store") }, handle(postAccess))
 	group.POST("/query", handle(func(c *ctx.Context, q Query) (any, error) { return List(c, q) }))
 	group.POST("/create", handle(postCreate))
@@ -74,6 +77,8 @@ func respond(g *gin.Context, result any, err error) {
 		controller.Fail(g, 400, "存储不支持直接访问", nil)
 	case errors.Is(err, ErrInvalid):
 		controller.Fail(g, 400, ErrInvalid.Error(), nil)
+	case errors.Is(err, ErrNotEmpty):
+		controller.Fail(g, 409, ErrNotEmpty.Error(), nil)
 	case errors.Is(err, ErrConflict):
 		controller.Fail(g, 409, ErrConflict.Error(), nil)
 	default:
@@ -137,40 +142,48 @@ func postUpdate(c *ctx.Context, r updateRequest) (any, error) {
 	return nil, updateMatching(c, func(tx *gorm.DB) *gorm.DB { return tx.Where("id IN ?", ids) }, len(ids), versions, func(id string) Patch { return patches[id] })
 }
 
+type driveFilter struct {
+	Column   string          `json:"column"`
+	Operator string          `json:"operator"`
+	Value    json.RawMessage `json:"value"`
+}
 type filteredRequest struct {
-	Filters []struct {
-		Column   string          `json:"column"`
-		Operator string          `json:"operator"`
-		Value    json.RawMessage `json:"value"`
-	} `json:"filters"`
-	Data Patch `json:"data"`
+	Filters []driveFilter `json:"filters"`
+	Data    Patch         `json:"data"`
 }
 
 func postFiltered(c *ctx.Context, r filteredRequest) (any, error) {
-	var sel Selection
 	if r.Data == (Patch{}) {
 		return nil, ErrInvalid
 	}
-	for _, f := range r.Filters {
+	sel, err := parseSelection(r.Filters)
+	if err != nil {
+		return nil, err
+	}
+	return nil, UpdateByFilters(c, sel, r.Data)
+}
+func parseSelection(filters []driveFilter) (Selection, error) {
+	var sel Selection
+	for _, f := range filters {
 		if f.Operator != "=" {
-			return nil, ErrInvalid
+			return Selection{}, ErrInvalid
 		}
 		switch f.Column {
 		case "parent_id":
 			if sel.ParentID != "" || json.Unmarshal(f.Value, &sel.ParentID) != nil || sel.ParentID == "" {
-				return nil, ErrInvalid
+				return Selection{}, ErrInvalid
 			}
 		case "name":
 			if sel.Name != "" || json.Unmarshal(f.Value, &sel.Name) != nil || sel.Name == "" {
-				return nil, ErrInvalid
+				return Selection{}, ErrInvalid
 			}
 		case "type":
 			if sel.Type != 0 || json.Unmarshal(f.Value, &sel.Type) != nil || sel.Type == 0 {
-				return nil, ErrInvalid
+				return Selection{}, ErrInvalid
 			}
 		default:
-			return nil, ErrInvalid
+			return Selection{}, ErrInvalid
 		}
 	}
-	return nil, UpdateByFilters(c, sel, r.Data)
+	return sel, nil
 }
