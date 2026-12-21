@@ -1,7 +1,10 @@
 package integration
 
 import (
+	"io"
+
 	"github.com/davycun/eta/pkg/common/ctx"
+	"github.com/davycun/eta/pkg/common/errs"
 	"github.com/davycun/eta/pkg/core/controller"
 	"github.com/davycun/eta/pkg/core/dto"
 	"github.com/davycun/eta/pkg/core/iface"
@@ -11,7 +14,6 @@ import (
 	"github.com/davycun/eta/pkg/module/template"
 	"github.com/gin-gonic/gin"
 	jsoniter "github.com/json-iterator/go"
-	"io"
 )
 
 // Transaction
@@ -37,7 +39,7 @@ func Transaction(c *gin.Context) {
 
 		cx, newSrv, err1 := parseTable(ct, item.EntityCode)
 		if err1 != nil {
-			controller.ProcessResult(c, result, err)
+			controller.ProcessResult(c, result, err1)
 			return
 		}
 		//这个要在parseTable之后，应该parseTable 之后不报错，代表返回的cx已经存储了EntityConfig
@@ -89,6 +91,9 @@ func parseTable(c *ctx.Context, entityCode string) (*ctx.Context, iface.NewServi
 	)
 
 	if b {
+		if ec.DisableApi {
+			return cx, nil, errs.NoPermission
+		}
 		ecTb := ec.GetTable()
 		if bcTb, ok := setting.GetTableConfig(appDb, ecTb.GetTableName()); ok {
 			ecTb.Merge(&bcTb)
