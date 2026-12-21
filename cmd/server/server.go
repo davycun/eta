@@ -19,6 +19,7 @@ import (
 	"github.com/davycun/eta/pkg/common/logger"
 	"github.com/davycun/eta/pkg/common/monitor"
 	"github.com/davycun/eta/pkg/common/utils"
+	"github.com/davycun/eta/pkg/module/file"
 )
 
 func startServer(app *global.Application) {
@@ -28,6 +29,9 @@ func startServer(app *global.Application) {
 	)
 	monitor.Start(fmt.Sprintf("%s:%d", "", cfg.Monitor.GetPort()))
 	monitor.StartSentry()
+	cleanupCtx, stopCleanup := context.WithCancel(context.Background())
+	defer stopCleanup()
+	go file.RunUploadCleanup(cleanupCtx)
 	//start http server
 	server := &http.Server{
 		Addr:     ":" + strconv.Itoa(app.GetConfig().Server.Port),
@@ -35,6 +39,7 @@ func startServer(app *global.Application) {
 		ErrorLog: logger.Logger.Logger,
 	}
 
+	server.RegisterOnShutdown(stopCleanup)
 	wg := sync.WaitGroup{}
 	wg.Add(1)
 	go watchSignal(app, server, &wg)

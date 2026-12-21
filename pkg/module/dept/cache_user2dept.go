@@ -40,7 +40,7 @@ func LoadUser2DeptByUserId(c *ctx.Context, userId string) ([]RelationDept, error
 	}
 
 	ld := loader.NewRelationEntityLoader[Department, RelationDept](db, constants.TableUser2Dept, constants.TableDept)
-	ld.AddRelationColumns(DefaultRelationDeptColumns...).AddEntityColumns(DefaultColumns...)
+	ld.SetEntityColPrefix("dp_").AddRelationColumns(DefaultRelationDeptColumns...).AddEntityColumns(DefaultColumns...)
 	toMap, err := ld.LoadToMap(userId)
 	if err != nil {
 		return u2d, err

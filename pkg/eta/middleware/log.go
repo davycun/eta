@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"github.com/davycun/eta/pkg/common/ctx"
 	"github.com/davycun/eta/pkg/common/logger"
+	"github.com/davycun/eta/pkg/module/file"
 	"github.com/davycun/eta/pkg/module/setting"
 	"github.com/gin-gonic/gin"
 	"time"
@@ -28,6 +29,9 @@ func newGinLogConfig() gin.LoggerConfig {
 }
 
 func ginLogSkipper(c *gin.Context) bool {
+	if file.IsContent(c) {
+		return true
+	}
 	var (
 		ct = ctx.GetContext(c)
 	)

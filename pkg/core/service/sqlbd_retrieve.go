@@ -52,7 +52,7 @@ func BuildParamSql(db *gorm.DB, args *dto.Param, ec *iface.EntityConfig) (listSq
 	}
 	cte.AddExprColumn(args.ExtraColumns...)
 
-	if len(args.AuthRecursiveFilters) < 1 && len(args.RecursiveFilters) < 1 && len(args.Auth2RoleFilters) < 1 {
+	if len(args.AuthFilters) < 1 && len(args.AuthRecursiveFilters) < 1 && len(args.RecursiveFilters) < 1 && len(args.Auth2RoleFilters) < 1 {
 		cte.AddFilter(args.Filters...)
 		cte.AddFilter(filter.KeywordToFilter(entity.RaContentDbName, args.SearchContent)...)
 	} else {
@@ -133,7 +133,7 @@ func BuildParamFilterBuilder(db *gorm.DB, args *dto.Param, ec *iface.EntityConfi
 	if len(args.Auth2RoleFilters) > 0 {
 		tmpBd := builder.NewSqlBuilder(dbType, scm, constants.TableAuth2Role).
 			AddExprColumn(expr.NewAliasColumn(entity.FromIdDbName, entity.IdDbName)).
-			AddFilter(args.AuthFilters...)
+			SetDistinct(true).AddFilter(args.Auth2RoleFilters...)
 		allSb = append(allSb, tmpBd)
 	}
 

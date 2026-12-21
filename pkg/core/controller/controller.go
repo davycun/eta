@@ -323,7 +323,7 @@ func bindModifyParam(c *gin.Context, param *dto.Param, cdt iface.Method) error {
 
 // 在controller层清除权限相关filters，避免客户端传入影响真实权限控制
 func clearAuth(args *dto.Param) {
-	clear(args.AuthFilters)
-	clear(args.Auth2RoleFilters)
-	clear(args.AuthRecursiveFilters)
+	args.AuthFilters = nil
+	args.Auth2RoleFilters = nil
+	args.AuthRecursiveFilters = nil
 }
