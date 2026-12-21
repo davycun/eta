@@ -1,6 +1,8 @@
 # 实体增删改查与统计
 
-[文档首页](guide.md) · [请求函数](client.md) · [动态数据](data.md)
+[文档首页](readme.md) · [请求函数](client.md) · [动态数据](modules/data/readme.md)
+
+[分操作完整参考](api/readme.md) · [Filters 专项](api/filters/readme.md) · [错误处理](api/error.md)
 
 ## 路由规则
 
@@ -15,7 +17,7 @@
 | /update_by_filters | filters 指定范围，data 是单个对象 |
 | /delete_by_filters | filters 指定范围 |
 | /aggregate、/partition | 分组统计与窗口计算，见[统计查询](stats.md) |
-| /import、/export | 预留入口，详见[任务与导入导出](task.md) |
+| /import、/export | 预留入口，详见[任务与导入导出](modules/task/readme.md) |
 
 ## 分页与复合过滤
 

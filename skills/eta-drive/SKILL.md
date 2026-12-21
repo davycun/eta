@@ -1,0 +1,47 @@
+---
+name: eta-drive
+description: 在前端项目接入 Eta Drive 我的文件、团队目录、与我共享、分页搜索、新建目录、重命名、移动、继承权限、授权和撤权。用于 /drive 下的目录与共享操作。
+---
+
+# Eta Drive
+
+复用前端项目的 Eta 客户端和登录态。缺少配置时确认 API 基址和 APP。所有请求使用 POST JSON，Authorization 原样使用当前用户登录返回的 authorization，检查 HTTP 和 success 后解包 result。不要将开发凭据写进前端。只在获授权的环境执行实际写入。
+
+1. 打开个人视图时调用 `api("/drive/query", {view:"personal"})`。首次调用会创建个人根目录，使用返回的 parent_id 新建子目录。另有 team 和 shared 两个视图。共享项可能没有可见父路径。
+2. 进入目录调用 `api("/drive/query", {view:"children", parent_id:row.id, keyword:"", page_num:1, page_size:20})`。按 data 渲染、total 分页，切换搜索词后重置页码。type 1 为目录，2 为文件。所有 ID 保持字符串。
+3. 按以下请求写入。操作后重新查询，使用服务端实际名称、ID 和 updated_at。409 表示版本冲突，刷新后由用户确认。403 不自动重试。
+4. 验证普通用户看不到未授权项、移动失败时列表保持原状、撤权后刷新权限。不要通过通用授权接口或物理文件 ID 绕过 Drive。
+
+```js
+if (!parentId) throw new Error("请选择父目录")
+const created = await api("/drive/create", {
+  data: [{ type: 1, parent_id: parentId, name: "资料" }]
+})
+const folder = created.data[0]
+await api("/drive/update", {
+  data: [{ id: folder.id, updated_at: folder.updated_at, name: "项目资料" }]
+})
+```
+
+仅管理员明确创建团队根目录时省略 parent_id。更新只允许 name、parent_id、inherit_auth，分别对应重命名、移动、切换继承。移动要求对象和源目录 Edit、目标目录 Create，扩大权限还需 Admin。修改继承需 Admin。批量提交每行最新版本。条件更新作用于全部匹配项，限定父目录并确认影响范围，例如：
+
+```js
+await api("/drive/update_by_filters", {
+  filters: [{column:"parent_id", operator:"=", value:parentId},
+            {column:"name", operator:"=", value:"项目资料"}],
+  data: {name:"归档资料"}
+})
+```
+
+授权需对象 Admin。主体表为 t_user、t_role 或 t_department。使用实际选择的主体 ID。权限位 Read 1、Edit 2、Delete 4、Create 8、Usage 16，Admin 31。授权替换完整直接权限，撤权保留继承和其他来源的权限。
+
+```js
+const target = {id: row.id, to_table: "t_user", to_id: userId}
+await api("/drive/grant", {...target, auth_type: 17})
+// 用户确认取消共享后单独执行
+await api("/drive/revoke", target)
+```
+
+当前版本未开放 Drive 上传、复制、删除、下载及预览。业务附件预览和下载通过业务自己的授权接口完成，不将临时 URL 存为附件标识。
+
+详见[独立接口参考](references/api.md)及[调用示例](references/examples.md)。

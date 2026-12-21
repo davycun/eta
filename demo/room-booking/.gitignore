@@ -1,11 +1,3 @@
-.env*
-.local/
+# Local Eta metadata and deployment-specific runtime configuration
 .eta/
 public/config.js
-node_modules/
-*.log
-*.pem
-*.key
-*.p12
-*.pfx
-.DS_Store

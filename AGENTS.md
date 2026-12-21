@@ -29,7 +29,7 @@ Eta 是供其他 Go 项目引入的开源框架，使用 Gin、GORM 和 Cobra。
 - 普通持久化实体嵌入 [entity.BaseEntity](pkg/core/entity/entity.go)，复用 ID、审计字段等公共能力。关联实体参考现有 BaseEdgeEntity。使用[表名常量](pkg/eta/constants/tablename.go)和项目的 TableName 映射，避免硬编码 schema。
 - 在[实体注册处](pkg/eta/datin/entity_config.go)配置 [iface.EntityConfig](pkg/core/iface/config.go)。核对 Namespace、Name、EntityType、Located、Migrate、Order 和 BaseUrl。仅内部使用的实体按需设置 DisableApi，迁移与接口发布分别决定。
 - 区分本地库与 APP 库。使用请求或任务对应的数据库和 APP 上下文，禁止跨 APP 复用未隔离的数据或缓存。需要跨方言支持时优先复用 [dorm](pkg/common/dorm)。
-- 同一事务内的校验和写入沿用当前事务连接。变更索引、约束或数据结构时，验证已有数据兼容性、重复迁移和失败恢复。参考[迁移指南](doc/migration.md)。
+- 同一事务内的校验和写入沿用当前事务连接。变更索引、约束或数据结构时，验证已有数据兼容性、重复迁移和失败恢复。参考[迁移指南](doc/modules/migration/readme.md)。
 
 ### 接口与业务扩展
 
@@ -38,6 +38,9 @@ Eta 是供其他 Go 项目引入的开源框架，使用 Gin、GORM 和 Cobra。
 - 同时检查单条、批量、条件更新和专用接口。避免某条路径跳过字段白名单、权限、事务或并发控制。外部副作用要考虑失败补偿和重复提交。
 
 ### 认证、授权与配置
+
+- 附件上传统一使用 [File 上传接口](specs/file/api.md#file-上传接口) 或 Drive 上传接口。新增、替换或批量绑定时，业务服务端先校验目标写权限，再对新增的 file_id 调用 `file.CheckUploadPermission`，对 drive_id 校验 Drive 来源使用资格。已有附件的读取独立按业务授权。
+- [文件访问授权](specs/file/design.md#业务授权)由受理预览或下载请求的业务接口负责。按当前 APP、业务记录、附件归属和用途鉴权后，从可信关联读取 `drive_id` 或 `file_id`，调用相应的内部 Go 签发函数。不同业务入口独立授权，禁止把内部签发函数直接发布为按任意 ID 获取 URL 的接口。
 
 - [Auth 中间件](pkg/eta/middleware/auth.go)建立身份及 APP 上下文。[authorize](pkg/module/authorize) 和 [AuthFilter](pkg/eta/plugin/plugin_auth/auth.go) 提供授权关系及数据过滤。新增专用接口时核实其实际执行路径，验证无权限、管理员和跨 APP 场景。
 - 配置优先复用 [setting](pkg/module/setting/config.go)。检查[默认配置注册](pkg/eta/datin/setting.go)、APP 范围、旧配置解析、配置更新后的缓存失效。公共扩展点应允许依赖方在自己的项目中接入实现。
@@ -90,4 +93,15 @@ go test ./pkg/module/setting -run '^TestCRUD$' -count=1
 
 - 文档变更检查相对路径、章节锚点、示例和索引。提交前查看 `git diff --check`、`git diff` 与 `git status --short`，另行检查未跟踪文件。
 - [specs/](specs/readme.md) 维护需求和技术设计。模块 tasks.md 记录任务完成情况、实际验证命令、结果及未覆盖项。开发计划记录跨模块阶段、下一步和阻塞项。推进计划后更新接续点，阶段变化时同步总览。只有完成对应验证后才勾选任务。
-- 功能对外可用后，更新 [doc/](doc/guide.md) 使用指南和相关 [skills/](skills/README.md)，同步索引。交付说明应列出本次变更、验证结果和遗留风险。
+- 功能对外可用后，更新 [doc/](doc/readme.md) 使用指南和相关 [skills/](skills/readme.md)，同步索引。交付说明应列出本次变更、验证结果和遗留风险。
+
+## 文档与接口交付规范
+
+- 独立文档目录统一使用小写 `readme.md` 作为入口，介绍内容、阅读顺序、子文档及关联文档。Skill 定义文件保留工具约定的 `SKILL.md`。
+
+- 正式文档同时面向开发者与 AI。以实际注册、参数绑定、服务实现和测试响应为准。区分已验证、实现待验证、预留、废弃四种状态。不要从路由存在推断功能可用。
+- [通用 API](doc/api/readme.md)按操作独立维护，公共字段、分页、排序、递归与 Filters 统一引用。普通模块在 doc/modules/<模块>/ 中列出 BaseUrl、实体字段、开放操作和差异。字段注明 JSON 类型、必填时机、默认值、可空性、读写及过滤限制、敏感信息、关联和枚举。仅有标准行为的模块可合并到 readme.md。
+- 专用接口逐项描述地址、方法、媒体类型、认证与数据权限、路径和请求参数、默认值与组合限制、响应字段、错误处理、幂等性、副作用、多场景示例。与通用操作同名也须核对实际处理器。复杂模块补 examples.md 和 development.md，说明前端调用顺序、Go 集成及权限边界。
+- 同步更新 [OpenAPI](openapi/readme.md)、对应 Skill、导航及 specs 进度。保持旧链接可达。公共契约修改运行 `./openapi/build.sh` 与 `./openapi/build.sh --check`。生成文件从源头修改，Skill 自带必要参考，不依赖源码目录。
+- 验收时检查 Markdown 链接、示例 JSON、安装后引用和真实接口响应，覆盖成功与失败。动态表使用目标 APP 实际 code 和字段。示例仅使用脱敏数据，写入测试限制在隔离数据内。
+- Python 工具优先使用 pyenv 当前解释器，依赖交给 uv 管理。禁止为文档构建切换全局 Python 或将依赖安装进 pyenv 基础环境。openapi 依赖变更同时更新 uv.lock，运行命令见[构建说明](openapi/readme.md)。
