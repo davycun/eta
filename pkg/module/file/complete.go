@@ -84,6 +84,10 @@ func (s *partStream) Read(buf []byte) (int, error) {
 // CompleteUpload requires renewed authorization for the business target.
 // Locking the task also excludes expiry and other completions during assembly.
 func CompleteUpload(c *ctx.Context, target, id string) (string, error) {
+	return CompleteUploadBound(c, target, id, nil)
+}
+
+func CompleteUploadBound(c *ctx.Context, target, id string, bind Binding) (string, error) {
 	cfg, err := config(c)
 	if err != nil {
 		return "", err
@@ -128,7 +132,7 @@ func CompleteUpload(c *ctx.Context, target, id string) (string, error) {
 			return e
 		}
 		var inserted bool
-		result, inserted, e = insertObject(tx, c, candidate, task.Name)
+		result, inserted, e = insertObject(tx, c, candidate, task.Name, bind)
 		if e != nil {
 			return e
 		}

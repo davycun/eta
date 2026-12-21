@@ -27,12 +27,12 @@ func GetStorageConfig(db *gorm.DB) (StorageConfig, bool) {
 }
 
 func AddDefaultStorageConfig(cf StorageConfig) {
-	defaultSettingMap[ConfigStorageCategory+ConfigStorageName] = Setting{
+	Registry(Setting{
 		Namespace: constants.NamespaceEta,
 		Category:  ConfigStorageCategory,
 		Name:      ConfigStorageName,
 		Content:   ctype.Json{Data: &cf, Valid: true},
-	}
+	})
 }
 
 // ResolveStorage selects the current default for new objects, or the exact

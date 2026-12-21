@@ -15,6 +15,7 @@
 | t_drive | parent_id | string | 与主键一致 | 根目录的 parent_id 为空字符串，其他节点指向本 APP 目录，禁止成环 |
 | t_drive | name | string | varchar | 必填，显示名与存储路径独立 |
 | t_drive | type | int | integer | 必填，区分文件和目录，目录为 1，文件为 2 |
+| t_drive | upload_task_id | *string | 与任务主键一致 | 分片完成时写入，唯一索引，其他记录为 NULL。仅服务端使用，任务过期后保留 |
 | t_drive | file_id | *string | 与主键一致 | 文件必填，目录为空，仅服务端设置 |
 | t_drive | inherit_auth | *bool | boolean | 非空，默认 true，须区分未传与显式 false |
 

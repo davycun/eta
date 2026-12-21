@@ -7,6 +7,8 @@ from pathlib import Path
 
 from openapi_spec_validator import validate
 
+import drive
+
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--check", action="store_true", help="validate without writing files")
 args = parser.parse_args()
@@ -202,7 +204,8 @@ outputs[API/'readme.md'] = """# 通用 API 参考
 
 示例基于默认关系库实现，实际返回字段可因实体、权限和回调变化。字典十项操作已用 PostgreSQL 测试，动态表须在目标 APP 验证。
 """
-outputs[ROOT/'openapi/openapi.json'] = dump(dict(openapi='3.0.3',info=dict(title='Eta 通用接口 · 字典与动态数据',version='0.1.0'),paths=paths,security=[dict(Eta=[])],components=dict(schemas=schemas,securitySchemes=dict(Eta={'type':'apiKey','in':'header','name':'Authorization'}))))+'\n'
+drive.register(paths, schemas)
+outputs[ROOT/'openapi/openapi.json'] = dump(dict(openapi='3.0.3',info=dict(title='Eta · 字典、动态数据与 Drive',version='0.1.0'),paths=paths,security=[dict(Eta=[])],components=dict(schemas=schemas,securitySchemes=dict(Eta={'type':'apiKey','in':'header','name':'Authorization'}))))+'\n'
 for p in API.rglob('*.md'):
     outputs.setdefault(p,p.read_text())
 for p,body in list(outputs.items()):

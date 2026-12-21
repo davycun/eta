@@ -11,16 +11,16 @@
 - [x] 实现个人根目录、团队根目录、与我共享、继承与中断，以及查询、目录写入和附件选择的管理员审计。
 - [x] 在 Go 层实现目录查询、当前视图搜索、权限过滤后计数和分页。
 - [x] 实现团队与个人共享的授权、撤权及审计，验证通用授权接口不会绕过 Drive Admin。
-- [ ] 为后续上传、下载、复制和删除补齐管理员审计。
+- [ ] 补齐复制、删除和上传失败的管理员审计，验证外层事务回滚后仍保留失败记录。
 - [ ] 确认[接口草案](api.md)中的枚举、字段、错误码与专用路由，补充前端调用示例。
 - [x] 实现目录新建、自动编号、重命名、移动、切换继承和批量更新的 Go 函数。
 - [x] 接入目录查询、新建、重命名、移动、授权和撤权 HTTP，防止循环引用和越权更新。
 - [ ] 接入文件复制和删除。
 - [ ] 验证[权限场景](permissions.md#验收场景)，包括批量操作和跨 APP 拒绝访问。
-- [ ] 接入[目录上传](api.md#目录上传)，复用 File Go 函数并返回 drive_id。验证目录授权和重复完成幂等。
+- [x] 接入[目录上传](api.md#目录上传)，复用 File Go 函数并返回 drive_id。验证目录授权和重复完成幂等。
 - [x] 实现 drive.CheckFilePermission，验证批量选择及 Read 与 Usage 组合。
 - [x] 实现 [Drive 内部签发函数](api.md#内部签发函数)，验证当前 APP 解析、目录拒绝、用途与模式传递、缺失关联处理。不得发布裸签发路由。
-- [ ] 实现 Drive 自身的访问接口，先校验 Read、Usage 和数据范围，再调用内部函数。
+- [x] 实现 Drive 自身的访问接口，先校验 Read、Usage 和数据范围，再调用内部函数。
 - [ ] 用示例业务执行[跨入口验收](permissions.md#跨入口验收)，验证两种依赖、反向撤权、伪造附件关联和拒绝时不签发。
 
 ## 发布验收
@@ -63,3 +63,11 @@
 - `go test ./pkg/module/drive -race -count=2 -shuffle=on` 两轮通过。`go test -p 1 ./pkg/module/drive ./pkg/module/file ./pkg/module/setting ./pkg/module/authorize/auth -count=1` 四包通过。
 - [前端指南](../../doc/modules/drive/examples.md)及 [Skill](../../skills/eta-drive/SKILL.md)覆盖当前六个路由。临时项目执行 `python3 skills/install.py both <临时目录> eta-drive`，两份文件均与源文件一致。相对链接与章节锚点检查通过。
 - 尚未通过多 APP 实库验证隔离，未进行浏览器或 AI 工具端到端联调。上传、受控访问、复制和删除仍待接入。
+
+### 2026-12-21 · 上传与受控访问
+
+- [Drive 上传集成测试](../../pkg/module/file/drive_test.go)通过 http_tes 使用现有 PostgreSQL、Redis 和临时本地存储。覆盖普通上传、同名编号、有权秒传、缺少 Usage 时回退、直传资格隔离、乱序补片、任务归属、撤权后禁止续传和并发完成幂等。绑定回调失败时核对物理文件、上传记录和磁盘对象均未留下。
+- 普通用户授权后可申请预览地址，撤销 Usage 后拒绝新申请，旧地址在有效期内仍可读。强制本地存储直连返回 400。第二个 PostgreSQL schema 验证内部函数无法签发另一个 APP 的 drive_id。
+- `go test -p 1 ./pkg/module/drive ./pkg/module/file ./pkg/module/setting ./pkg/module/authorize/auth -count=1` 四包通过。首次竞态检测发现后台操作日志与配置注册并发读写 Setting 默认配置表，已统一加读写锁。修复后执行 `go test ./pkg/module/file -race -run 'TestDriveUploadHTTP|TestUploadBindingRollback' -count=2` 两轮通过。
+- `./openapi/build.sh` 和 `./openapi/build.sh --check` 通过。对照实际注册核验六条新增路由。临时项目安装 eta-drive 和 eta-file 的 Codex、Claude Code 两套副本，文件内容、相对链接及章节锚点通过检查。
+- 待验证完整跨 APP HTTP、合同业务入口、真实 OSS 与 MinIO、浏览器联调和管理员上传失败审计。预览当前仅签发地址，kkFileView 转换后续接入。

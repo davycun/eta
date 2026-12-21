@@ -2,9 +2,9 @@
 
 [模块首页](readme.md) · 模块索引 · 请求封装 · 权限规则
 
-Drive 在当前 APP 内管理逻辑文件和目录。同一物理文件的不同逻辑记录有独立权限。前端使用逻辑记录的字符串 ID。所有请求使用 POST JSON，附带登录返回的 Authorization。以下示例中的 api 返回已解包的 result。
+Drive 在当前 APP 内管理逻辑文件和目录。同一物理文件的不同逻辑记录有独立权限。前端使用逻辑记录的字符串 ID。除原始字节传输外均使用 POST JSON，附带登录返回的 Authorization。以下示例中的 api 返回已解包的 result。
 
-当前开放查询、新建目录、按记录更新、按条件更新、授权和撤权。Drive 上传、复制、删除、下载及预览尚未开放。
+当前开放查询、新建目录、按记录更新、按条件更新、授权和撤权。支持普通上传、秒传、续传和限时访问。复制、删除尚未开放。
 
 ## 打开文件列表
 
@@ -82,4 +82,57 @@ async function revoke(id, userId) {
 
 to_table 支持当前 APP 的用户 t_user、角色 t_role、部门 t_department。两项操作均要求对象 Admin。auth_type 是完整权限位组合，Read 1、Edit 2、Delete 4、Create 8、Usage 16。17 允许查看和使用文件，31 是 Admin。再次授权会替换同一主体的直接权限，撤权后仍可能通过父目录或组织关系获得访问权。个人根目录保留所有者 Admin。
 
-更新、授权和撤权成功后检查 success 即可。400 检查字段、类型和目录层级，401 重新登录，403 提示无权访问或资源不存在，409 表示版本冲突，应刷新并让用户重新确认。请求体上限 1 MiB。
+更新、授权和撤权成功后检查 success 即可。400 检查字段、类型和目录层级，401 重新登录，403 提示无权访问或资源不存在，409 表示版本冲突，应刷新并让用户重新确认。JSON 请求体上限 1 MiB。
+
+## 上传、断点恢复与选作附件
+
+baseURL 是不带结尾斜杠的 Eta API 基址，包含部署前缀。authorization 来自当前用户登录。sha256 由调用方对原始字节计算，大文件宜分块计算。用 APP、用户、目录、文件名、大小和摘要共同标识一条本地任务。saveTask 持久化任务 ID，成功后由调用方清除。下面串行发送缺少的分片。
+
+```js
+async function sendBytes(path, params, body) {
+  const response = await fetch(baseURL + path + "?" + new URLSearchParams(params), {
+    method: "POST", body,
+    headers: { Authorization: authorization, "Content-Type": "application/octet-stream" }
+  })
+  const data = await response.json()
+  if (!response.ok || !data.success) throw new Error(data.message || "上传失败")
+  return data.result
+}
+
+async function uploadDrive(parent_id, file, sha256, taskId, saveTask) {
+  const name = file.name
+  const plan = taskId
+    ? await api("/drive/upload/progress", { parent_id, task_id: taskId })
+    : await api("/drive/upload/init", { parent_id, name, size: file.size, sha256 })
+  if (plan.drive_id) return plan
+  if (plan.mode === "ordinary") {
+    return sendBytes("/drive/upload", { parent_id, name, sha256 }, file)
+  }
+  if (plan.mode !== "multipart" || plan.sha256 !== sha256.toLowerCase() ||
+      plan.size !== file.size || plan.name !== name) throw new Error("请核实续传文件")
+  const task = { parent_id, task_id: plan.task_id }
+  await saveTask(plan.task_id)
+  const received = new Set(plan.received || [])
+  for (let n = 1; n <= plan.part_count; n++) {
+    if (received.has(n)) continue
+    const start = (n - 1) * plan.part_size
+    await sendBytes("/drive/upload/part", { ...task, part_number: n },
+      file.slice(start, start + plan.part_size))
+  }
+  return api("/drive/upload/complete", task)
+}
+```
+
+完成后使用返回的 name 和 drive_id 刷新列表。已有文件可直接选择 type 为 2 的 row.id。合同保存该逻辑 ID 时由合同后端核验绑定资格。
+
+## 下载与预览
+
+```js
+async function openDriveFile(id, purpose = "download") {
+  const access = await api("/drive/access", { id, purpose })
+  const url = access.url.startsWith("/") ? baseURL + access.url : access.url
+  window.location.assign(url)
+}
+```
+
+代理返回相对路径时按 Eta API 前缀拼接。已配置公开基址或使用存储直连时直接使用完整 URL。不要向存储发送 Eta 登录凭据。传入 preview 可请求预览用途，实际展示取决于响应头及浏览器能力。访问合同附件时改用合同自己的授权接口。

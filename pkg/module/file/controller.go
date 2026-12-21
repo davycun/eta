@@ -25,7 +25,7 @@ func registerUploads(engine *gin.Engine) {
 	group.POST("/complete", progressOrComplete)
 }
 
-func uploadFailure(c *gin.Context, err error) {
+func UploadFailure(c *gin.Context, err error) {
 	switch {
 	case errors.Is(err, ErrCommitUncertain):
 		controller.Fail(c, 503, "提交结果待确认，请核对进度", nil)
@@ -42,8 +42,9 @@ func uploadFailure(c *gin.Context, err error) {
 	}
 }
 
-func validName(name string) bool {
-	return strings.TrimSpace(name) != "" && !strings.ContainsAny(name, "/\\\x00\r\n") && name != "." && name != ".."
+func ValidName(name string) bool {
+	trimmed := strings.TrimSpace(name)
+	return trimmed != "" && !strings.ContainsAny(name, "/\\\x00\r\n") && trimmed != "." && trimmed != ".."
 }
 
 func initDirectUpload(c *gin.Context) {
@@ -52,14 +53,14 @@ func initDirectUpload(c *gin.Context) {
 		Size   *int64 `json:"size"`
 		SHA256 string `json:"sha256"`
 	}
-	if controller.BindBody(c, &req) != nil || req.Size == nil || !validName(req.Name) {
-		uploadFailure(c, ErrInvalidUpload)
+	if controller.BindBody(c, &req) != nil || req.Size == nil || !ValidName(req.Name) {
+		UploadFailure(c, ErrInvalidUpload)
 		return
 	}
 	ct := ctx.GetContext(c)
 	plan, err := InitUpload(ct, UploadRequest{Target: directTarget, Name: req.Name, Size: *req.Size, SHA256: req.SHA256})
 	if err != nil {
-		uploadFailure(c, err)
+		UploadFailure(c, err)
 		return
 	}
 	if plan.FileID != "" {
@@ -71,13 +72,13 @@ func initDirectUpload(c *gin.Context) {
 
 func uploadBody(c *gin.Context) {
 	name := c.Query("name")
-	if !validName(name) || c.ContentType() != "application/octet-stream" {
-		uploadFailure(c, ErrInvalidUpload)
+	if !ValidName(name) || c.ContentType() != "application/octet-stream" {
+		UploadFailure(c, ErrInvalidUpload)
 		return
 	}
 	id, err := Upload(ctx.GetContext(c), name, c.Request.ContentLength, c.Query("sha256"), c.Request.Body)
 	if err != nil {
-		uploadFailure(c, err)
+		UploadFailure(c, err)
 		return
 	}
 	uploadResult(c, id, name, "ordinary")
@@ -86,12 +87,12 @@ func uploadBody(c *gin.Context) {
 func uploadPartBody(c *gin.Context) {
 	n, err := strconv.ParseInt(c.Query("part_number"), 10, 64)
 	if err != nil || c.ContentType() != "application/octet-stream" {
-		uploadFailure(c, ErrInvalidUpload)
+		UploadFailure(c, ErrInvalidUpload)
 		return
 	}
 	err = UploadPart(ctx.GetContext(c), directTarget, c.Query("task_id"), n, c.Request.Body)
 	if err != nil {
-		uploadFailure(c, err)
+		UploadFailure(c, err)
 		return
 	}
 	controller.Success(c, gin.H{"part_number": n})
@@ -102,13 +103,13 @@ func progressOrComplete(c *gin.Context) {
 		TaskID string `json:"task_id"`
 	}
 	if controller.BindBody(c, &req) != nil || req.TaskID == "" {
-		uploadFailure(c, ErrInvalidUpload)
+		UploadFailure(c, ErrInvalidUpload)
 		return
 	}
 	ct := ctx.GetContext(c)
 	plan, err := UploadProgress(ct, directTarget, req.TaskID)
 	if err != nil {
-		uploadFailure(c, err)
+		UploadFailure(c, err)
 		return
 	}
 	if c.FullPath() == "/file/upload/progress" {
@@ -117,7 +118,7 @@ func progressOrComplete(c *gin.Context) {
 	}
 	id, err := CompleteUpload(ct, directTarget, req.TaskID)
 	if err != nil {
-		uploadFailure(c, err)
+		UploadFailure(c, err)
 		return
 	}
 	uploadResult(c, id, plan.Name, "completed")
@@ -126,7 +127,7 @@ func progressOrComplete(c *gin.Context) {
 func uploadResult(c *gin.Context, id, name, mode string) {
 	var f File
 	if err := ctx.GetContext(c).GetAppGorm().WithContext(c.Request.Context()).Where("id = ?", id).Take(&f).Error; err != nil {
-		uploadFailure(c, err)
+		UploadFailure(c, err)
 		return
 	}
 	controller.Success(c, gin.H{"mode": mode, "file_id": id, "name": name, "size": f.Size, "sha256": f.SHA256, "mime_type": f.MimeType, "extension": strings.ToLower(path.Ext(name))})

@@ -5,17 +5,25 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"strings"
 
 	"github.com/davycun/eta/pkg/common/ctx"
 	"github.com/davycun/eta/pkg/common/global"
 	"github.com/davycun/eta/pkg/core/controller"
 	"github.com/davycun/eta/pkg/module/authorize/auth"
+	"github.com/davycun/eta/pkg/module/file"
 	"github.com/gin-gonic/gin"
 	"gorm.io/gorm"
 )
 
 func InitModule() {
 	group := global.GetGin().Group("/drive")
+	group.POST("/upload", func(g *gin.Context) { result, err := uploadStream(g, false); respond(g, result, err) })
+	group.POST("/upload/init", handle(initUpload))
+	group.POST("/upload/part", func(g *gin.Context) { result, err := uploadStream(g, true); respond(g, result, err) })
+	group.POST("/upload/progress", handle(taskStatus(false)))
+	group.POST("/upload/complete", handle(taskStatus(true)))
+	group.POST("/access", func(g *gin.Context) { g.Header("Cache-Control", "no-store") }, handle(postAccess))
 	group.POST("/query", handle(func(c *ctx.Context, q Query) (any, error) { return List(c, q) }))
 	group.POST("/create", handle(postCreate))
 	group.POST("/update", handle(postUpdate))
@@ -53,18 +61,27 @@ func handle[T any](call func(*ctx.Context, T) (any, error)) gin.HandlerFunc {
 			return
 		}
 		result, err := call(c, *req)
-		switch {
-		case err == nil:
-			controller.Success(g, result)
-		case errors.Is(err, ErrDenied):
-			controller.Fail(g, 403, ErrDenied.Error(), nil)
-		case errors.Is(err, ErrInvalid):
-			controller.Fail(g, 400, ErrInvalid.Error(), nil)
-		case errors.Is(err, ErrConflict):
-			controller.Fail(g, 409, ErrConflict.Error(), nil)
-		default:
-			controller.Fail(g, 500, "Drive 操作失败", nil)
+		respond(g, result, err)
+	}
+}
+func respond(g *gin.Context, result any, err error) {
+	switch {
+	case err == nil:
+		controller.Success(g, result)
+	case errors.Is(err, ErrDenied):
+		controller.Fail(g, 403, ErrDenied.Error(), nil)
+	case errors.Is(err, file.ErrDirectUnsupported):
+		controller.Fail(g, 400, "存储不支持直接访问", nil)
+	case errors.Is(err, ErrInvalid):
+		controller.Fail(g, 400, ErrInvalid.Error(), nil)
+	case errors.Is(err, ErrConflict):
+		controller.Fail(g, 409, ErrConflict.Error(), nil)
+	default:
+		if g.FullPath() == "/drive/upload" || strings.HasPrefix(g.FullPath(), "/drive/upload/") {
+			file.UploadFailure(g, err)
+			return
 		}
+		controller.Fail(g, 500, "Drive 操作失败", nil)
 	}
 }
 
