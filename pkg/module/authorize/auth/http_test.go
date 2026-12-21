@@ -28,7 +28,7 @@ func TestAuth2Role(t *testing.T) {
 	roleList := role.NewTestData()
 	us := user.NewTestData()
 	menuList := menu.NewTestData()
-	http_tes.Create(t, "/dept/create", deptList)
+	http_tes.Create(t, "/department/create", deptList)
 	http_tes.Create(t, "/role/create", roleList)
 	http_tes.Create(t, "/user/create", []user.User{us})
 	http_tes.Create(t, "/menu/create", menuList)
@@ -55,6 +55,9 @@ func TestAuth2Role(t *testing.T) {
 	_, userId, token, err := http_tes.Login(us.Account.Data, us.Password)
 	assert.Nil(t, err)
 	assert.Equal(t, us.ID, userId)
+	tk, err := user.LoadTokenByToken(token)
+	assert.NoError(t, err)
+	assert.Equal(t, deptList[2].ID, tk.DeptId)
 
 	//当前部门下的角色菜单，默认主部门是deptList[0]
 	menuRs, _ := http_tes.Query[menu.Menu](t, "/menu/my_menu", dto.RetrieveParam{UseCurDeptAuth: true}, func(hc *http_tes.HttpCase) {

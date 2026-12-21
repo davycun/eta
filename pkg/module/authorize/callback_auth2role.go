@@ -8,7 +8,7 @@ import (
 	"github.com/davycun/eta/pkg/common/errs"
 	"github.com/davycun/eta/pkg/core/dto"
 	"github.com/davycun/eta/pkg/core/entity"
-	"github.com/davycun/eta/pkg/core/loader"
+	"github.com/davycun/eta/pkg/core/iface"
 	"github.com/davycun/eta/pkg/core/service"
 	"github.com/davycun/eta/pkg/core/service/hook"
 	"github.com/davycun/eta/pkg/core/ws"
@@ -19,8 +19,38 @@ import (
 	"github.com/duke-git/lancet/v2/slice"
 )
 
-func modifyCallbackAuth2Role(cfg *hook.SrvConfig, pos hook.CallbackPosition) error {
+const deletingSubject = "authorize.deletingSubject"
 
+type cascadeDelete struct{}
+
+// Only the role/department removal callback may cascade a Drive grant
+// deletion. Resource grants otherwise go through drive.Grant and Revoke.
+func protectDrive(cfg *hook.SrvConfig, old, next []auth.Auth2Role) error {
+	flag, _ := cfg.Ctx.Get(deletingSubject)
+	if _, ok := flag.(cascadeDelete); ok && cfg.Method == iface.MethodDeleteByFilters {
+		return nil
+	}
+	for _, rows := range [][]auth.Auth2Role{old, next} {
+		for _, g := range rows {
+			if g.FromTable == constants.TableDrive || (g.AuthTable == constants.TableDrive && !cfg.Ctx.GetContextIsManager()) {
+				return errs.NoPermission
+			}
+		}
+	}
+	// Also constrain writes against rows committed after the old-value query.
+	if cfg.Method == iface.MethodDeleteByFilters || cfg.Method == iface.MethodUpdateByFilters {
+		cfg.CurDB = cfg.CurDB.Where("from_table <> ?", constants.TableDrive)
+		if !cfg.Ctx.GetContextIsManager() {
+			cfg.CurDB = cfg.CurDB.Where("auth_table IS NULL OR auth_table <> ?", constants.TableDrive)
+		}
+	}
+	return nil
+}
+
+func modifyCallbackAuth2Role(cfg *hook.SrvConfig, pos hook.CallbackPosition) error {
+	if err := hook.BeforeModify(cfg, pos, protectDrive); err != nil {
+		return err
+	}
 	err := caller.NewCaller().
 		Call(func(cl *caller.Caller) error {
 			return hook.AfterCreate(cfg, pos, func(cfg *hook.SrvConfig, newValues []auth.Auth2Role) error {
@@ -67,10 +97,12 @@ func deleteAuth2Role[T role.Role | dept.Department](cfg *hook.SrvConfig, dt []T)
 	if len(dt) < 1 {
 		return nil
 	}
+	cleanup := cfg.Ctx.Clone()
+	cleanup.Set(deletingSubject, cascadeDelete{})
 	var (
 		a2rArgs     dto.Param
 		a2rRes      dto.Result
-		a2rSvc, err = service.NewService(constants.TableAuth2Role, cfg.Ctx, cfg.TxDB)
+		a2rSvc, err = service.NewService(constants.TableAuth2Role, cleanup, cfg.TxDB)
 		batchSize   = 100
 	)
 	if err != nil {
@@ -133,26 +165,23 @@ func notifyMenuChanged(cfg *hook.SrvConfig, oldValues []auth.Auth2Role, newValue
 	depts = slice.Unique(depts)
 	roles = slice.Unique(roles)
 
-	deptUserIds := make([]string, 0)
-	roleUserIds := make([]string, 0)
-	err := caller.NewCaller().
-		Call(func(cl *caller.Caller) error {
-			ld := loader.NewEntityLoader(cfg.OriginDB, func(opt *loader.EntityLoaderConfig) {
-				opt.SetTableName(constants.TableUser2Dept).SetIdColumn(entity.ToIdDbName).SetIds(depts...).SetColumns(entity.FromIdDbName)
-			})
-			return ld.Load(&deptUserIds)
-		}).
-		Call(func(cl *caller.Caller) error {
-			ld := loader.NewEntityLoader(cfg.OriginDB, func(opt *loader.EntityLoaderConfig) {
-				opt.SetTableName(constants.TableUser2Role).SetIdColumn(entity.ToIdDbName).SetIds(roles...).SetColumns(entity.FromIdDbName)
-			})
-			return ld.Load(&roleUserIds)
-		}).Err
-	if err != nil {
-		return err
+	var users []string
+	for _, group := range []struct {
+		table string
+		ids   []string
+	}{
+		{constants.TableUser2Dept, depts}, {constants.TableUser2Role, roles},
+	} {
+		if len(group.ids) == 0 {
+			continue
+		}
+		var ids []string
+		if err := dorm.Table(cfg.OriginDB, group.table).Where("to_id IN ?", group.ids).Pluck(entity.FromIdDbName, &ids).Error; err != nil {
+			return err
+		}
+		users = append(users, ids...)
 	}
-
-	uids := slice.Unique(slice.Concat(deptUserIds, roleUserIds))
+	uids := slice.Unique(users)
 	slice.ForEach(uids, func(i int, v string) {
 		ws.SendMessage(constants.WsKeyUserMenuChanged, "", v)
 	})

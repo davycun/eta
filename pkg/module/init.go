@@ -7,6 +7,8 @@ import (
 	"github.com/davycun/eta/pkg/module/cache"
 	"github.com/davycun/eta/pkg/module/dept/dept_srv"
 	"github.com/davycun/eta/pkg/module/dict/dict_srv"
+	"github.com/davycun/eta/pkg/module/drive"
+	"github.com/davycun/eta/pkg/module/file"
 	"github.com/davycun/eta/pkg/module/forward/forward_srv"
 	"github.com/davycun/eta/pkg/module/integration"
 	"github.com/davycun/eta/pkg/module/menu/menu_srv"
@@ -44,6 +46,8 @@ func InitModules() error {
 	setting_srv.InitModule()
 	sms_srv.InitModule()
 	storage.InitModule()
+	file.InitModule()
+	drive.InitModule()
 	subscribe.InitModule()
 
 	captcha.InitModule()

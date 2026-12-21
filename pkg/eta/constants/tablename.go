@@ -18,6 +18,10 @@ const (
 	TableMenu               = "t_menu"
 	TableDept               = "t_department"
 	TableDeptHistory        = TableDept + TableHistorySubFix
+	TableDrive              = "t_drive"
+	TableFileUploadRecord   = "t_file_upload_record"
+	TableFileUpload         = "t_file_upload"
+	TableFile               = "t_file"
 	TableSetting            = "t_setting"
 	TableConfig             = "t_config"
 	TableTemplate           = "t_template"

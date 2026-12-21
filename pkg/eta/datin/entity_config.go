@@ -13,6 +13,8 @@ import (
 	"github.com/davycun/eta/pkg/module/dept/dept_srv"
 	"github.com/davycun/eta/pkg/module/dict"
 	"github.com/davycun/eta/pkg/module/dict/dict_srv"
+	"github.com/davycun/eta/pkg/module/drive"
+	"github.com/davycun/eta/pkg/module/file"
 	"github.com/davycun/eta/pkg/module/menu"
 	"github.com/davycun/eta/pkg/module/menu/menu_srv"
 	"github.com/davycun/eta/pkg/module/optlog"
@@ -38,6 +40,26 @@ func initEntityConfig() {
 func entityConfig() []iface.EntityConfig {
 	NS := constants.NamespaceEta
 	return []iface.EntityConfig{
+		{
+			Namespace: NS, Name: "eta_file", Migrate: true,
+			ControllerConfig: iface.ControllerConfig{DisableApi: true},
+			Table:            entity.Table{EntityType: reflect.TypeOf(file.File{}), Located: entity.LocatedApp},
+		},
+		{
+			Namespace: NS, Name: "eta_file_upload", Migrate: true,
+			ControllerConfig: iface.ControllerConfig{DisableApi: true},
+			Table:            entity.Table{EntityType: reflect.TypeOf(file.UploadTask{}), Located: entity.LocatedApp},
+		},
+		{
+			Namespace: NS, Name: "eta_file_upload_record", Migrate: true,
+			ControllerConfig: iface.ControllerConfig{DisableApi: true},
+			Table:            entity.Table{EntityType: reflect.TypeOf(file.UploadRecord{}), Located: entity.LocatedApp},
+		},
+		{
+			Namespace: NS, Name: "eta_drive", Migrate: true,
+			ControllerConfig: iface.ControllerConfig{BaseUrl: "/drive", DisableApi: true},
+			Table:            entity.Table{EntityType: reflect.TypeOf(drive.Drive{}), Located: entity.LocatedApp},
+		},
 		//APP模块
 		{
 			Namespace: NS, Name: "eta_app", Migrate: true,

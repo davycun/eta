@@ -109,8 +109,9 @@ func (d localDriver) Open(ctx context.Context, key string) (io.ReadCloser, error
 	}
 	return struct {
 		io.Reader
+		io.Seeker
 		io.Closer
-	}{contextReader{ctx, file}, file}, nil
+	}{contextReader{ctx, file}, file, file}, nil
 }
 
 func (d localDriver) Stat(ctx context.Context, key string) (*ObjectInfo, error) {
