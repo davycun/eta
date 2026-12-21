@@ -133,3 +133,7 @@ return drive.IssueAccessURL(c, attachment.DriveID, file.Preview, file.Proxy)
 ```
 
 直接依赖 File 的合同实现改为调用 `file.IssueAccessURL(c, attachment.FileID, file.Preview, file.Proxy)`。两种实现保持相同的前端合同接口。
+
+## 复制和删除
+
+已接入 /drive/copy、/drive/delete 和 /drive/delete_by_filters，详见[参数与示例](../../doc/modules/drive/api.md#复制与删除)。非空目录必须显式指定 recursive=true，逐项校验全部后代。

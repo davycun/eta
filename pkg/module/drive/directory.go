@@ -206,22 +206,26 @@ type Selection struct {
 	Type     int
 }
 
+func (where Selection) valid() bool {
+	return where != (Selection{}) && (where.Type == 0 || where.Type == File || where.Type == Folder)
+}
+func (where Selection) apply(q *gorm.DB) *gorm.DB {
+	if where.ParentID != "" {
+		q = q.Where("parent_id = ?", where.ParentID)
+	}
+	if where.Name != "" {
+		q = q.Where("name = ?", where.Name)
+	}
+	if where.Type != 0 {
+		q = q.Where("type = ?", where.Type)
+	}
+	return q
+}
 func UpdateByFilters(c *ctx.Context, where Selection, p Patch) error {
-	if where == (Selection{}) || (where.Type != 0 && where.Type != File && where.Type != Folder) {
+	if !where.valid() {
 		return ErrInvalid
 	}
-	return updateMatching(c, func(q *gorm.DB) *gorm.DB {
-		if where.ParentID != "" {
-			q = q.Where("parent_id = ?", where.ParentID)
-		}
-		if where.Name != "" {
-			q = q.Where("name = ?", where.Name)
-		}
-		if where.Type != 0 {
-			q = q.Where("type = ?", where.Type)
-		}
-		return q
-	}, 0, nil, func(string) Patch { return p })
+	return updateMatching(c, where.apply, 0, nil, func(string) Patch { return p })
 }
 
 func updateMatching(c *ctx.Context, selectRows func(*gorm.DB) *gorm.DB, expected int, versions map[string]int64, patch func(string) Patch) error {

@@ -4,7 +4,7 @@
 
 Drive 管理个人文件、团队目录和内部共享，复用 Eta RBAC。通过 [File](../file/readme.md) 存取内容。其他业务可选择[引用 Drive 或直接引用 File](design.md#其他业务引用-drive-文件)，均通过自己的接口授权。
 
-**阶段**　[Go 实现](../../pkg/module/drive)已开始，目录操作、三种视图、授权与撤权、权限校验、管理员审计与内部签发可见[验证记录](tasks.md#验证记录)。目录、授权、上传和受控访问 HTTP 已接入，见[前端指南](../../doc/modules/drive/examples.md)和 [Skill](../../skills/eta-drive/SKILL.md)。
+**阶段**　[Go 实现](../../pkg/module/drive)已开始，目录操作、三种视图、授权与撤权、权限校验、管理员审计与内部签发可见[验证记录](tasks.md#验证记录)。目录、授权、上传、受控访问、复制和删除已接入，见[前端指南](../../doc/modules/drive/examples.md)和 [Skill](../../skills/eta-drive/SKILL.md)。
 
 | 文档 | 内容 |
 | --- | --- |

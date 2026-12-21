@@ -34,7 +34,7 @@ func TestDriveRoutes(t *testing.T) {
 		require.Equal(t, status == 200, res.Success)
 		return res.Result
 	}
-	for _, path := range []string{"query", "create", "update", "update_by_filters", "grant", "revoke"} {
+	for _, path := range []string{"query", "create", "update", "update_by_filters", "grant", "revoke", "copy", "delete", "delete_by_filters"} {
 		w := http_tes.PerformRequest("POST", "/drive/"+path, nil, obj{})
 		require.Equal(t, 401, w.Code)
 	}
@@ -79,6 +79,28 @@ func TestDriveRoutes(t *testing.T) {
 	delete(grant, "auth_type")
 	post("revoke", grant, 200)
 	require.Zero(t, count())
+	post("copy", obj{"id": a.ID, "parent_id": root.ID}, 403)
+	post("copy", obj{"id": a.ID, "parent_id": root.ID, "file_id": "fake"}, 400)
+	physical := global.GenerateIDStr()
+	src := drive.Drive{Type: drive.File, Name: "合同.pdf", ParentID: root.ID, FileID: &physical}
+	require.NoError(t, db.Create(&src).Error)
+	copied := post("copy", obj{"id": src.ID, "parent_id": root.ID}, 200)
+	require.Len(t, copied.Data, 1)
+	require.Equal(t, "合同 (2).pdf", copied.Data[0].Name)
+	require.NotEqual(t, src.ID, copied.Data[0].ID)
+	item := copied.Data[0]
+	del := obj{"data": []obj{{"id": item.ID, "updated_at": item.UpdatedAt}}}
+	post("delete", obj{"data": []obj{{"id": item.ID}}}, 400)
+	post("delete", del, 200)
+	post("delete", del, 403)
+	post("delete_by_filters", obj{"filters": []obj{}}, 400)
+	sub := post("create", create, 200).Data[0]
+	t.Cleanup(func() { require.NoError(t, db.Where("parent_id = ?", sub.ID).Delete(&drive.Drive{}).Error) })
+	post("create", obj{"data": []obj{{"parent_id": sub.ID, "name": "child", "type": 1}}}, 200)
+	post("delete_by_filters", obj{"filters": filters}, 409)
+	post("delete_by_filters", obj{"filters": filters, "recursive": "true"}, 400)
+	post("delete_by_filters", obj{"filters": filters, "recursive": true}, 200)
+	require.Zero(t, post("query", obj{"view": "children", "parent_id": root.ID}, 200).Total)
 }
 
 func TestDriveOrdinaryUser(t *testing.T) {
@@ -114,6 +136,7 @@ func TestDriveOrdinaryUser(t *testing.T) {
 		require.Equal(t, status, w.Code, "%s: %.160s", path, w.Body.String())
 		return w.Body.String()
 	}
+	post("delete", obj{"data": []obj{{"id": a.ID, "updated_at": a.UpdatedAt}}}, 403)
 	post("upload/init", obj{"parent_id": a.ID, "name": "a.txt", "size": 1, "sha256": strings.Repeat("0", 64)}, 403)
 	post("upload/complete", obj{"parent_id": a.ID, "task_id": "unknown"}, 403)
 	post("access", obj{"id": b.ID, "purpose": "download"}, 403)

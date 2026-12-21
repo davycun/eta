@@ -4,7 +4,7 @@
 
 Drive 在当前 APP 内管理逻辑文件和目录。同一物理文件的不同逻辑记录有独立权限。前端使用逻辑记录的字符串 ID。除原始字节传输外均使用 POST JSON，附带登录返回的 Authorization。以下示例中的 api 返回已解包的 result。
 
-当前开放查询、新建目录、按记录更新、按条件更新、授权和撤权。支持普通上传、秒传、续传和限时访问。复制、删除尚未开放。
+当前开放查询、新建目录、按记录更新、按条件更新、授权和撤权。支持普通上传、秒传、续传和限时访问。支持文件复制和目录递归删除。
 
 ## 打开文件列表
 
@@ -136,3 +136,26 @@ async function openDriveFile(id, purpose = "download") {
 ```
 
 代理返回相对路径时按 Eta API 前缀拼接。已配置公开基址或使用存储直连时直接使用完整 URL。不要向存储发送 Eta 登录凭据。传入 preview 可请求预览用途，实际展示取决于响应头及浏览器能力。访问合同附件时改用合同自己的授权接口。
+
+## 复制和删除文件
+
+```js
+const copied = await api("/drive/copy", { id: row.id, parent_id: targetFolder.id })
+const fileCopy = copied.data[0]
+if (window.confirm("确认删除副本 " + fileCopy.name + "？")) {
+  await api("/drive/delete", { data: [{ id: fileCopy.id, updated_at: fileCopy.updated_at }] })
+}
+```
+
+## 删除非空子目录
+
+```js
+if (window.confirm("永久删除该目录及全部子项？引用这些文件的业务可能无法再访问附件。")) {
+  await api("/drive/delete", {
+    data: [{ id: folder.id, updated_at: folder.updated_at }],
+    recursive: true
+  })
+}
+```
+
+完成后重新查询父目录。409 时先重新核对目录和版本。条件删除示例见[复制与删除](api.md#复制与删除)。

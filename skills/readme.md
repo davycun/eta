@@ -152,7 +152,7 @@ node "$SCRIPT" verify repairs
 ### 文件与集成
 
 - [eta-file](eta-file/SKILL.md)　文件上传、断点续传及业务附件
-- [eta-drive](eta-drive/SKILL.md)　目录管理、搜索、共享、权限维护、上传续传与限时访问
+- [eta-drive](eta-drive/SKILL.md)　目录管理、搜索、共享、权限维护、上传续传、限时访问、复制和删除
 - [eta-storage](eta-storage/SKILL.md)　文件与对象存储
 - [eta-forward](eta-forward/SKILL.md)　外部接口转发
 - [eta-sms](eta-sms/SKILL.md)　业务短信与发送记录
