@@ -22,10 +22,10 @@ func GetOcrConfig(db *gorm.DB) (OcrConfig, bool) {
 }
 
 func AddDefaultOcrConfig(cf OcrConfig) {
-	defaultSettingMap[ConfigOcrCategory+ConfigOcrName] = Setting{
+	Registry(Setting{
 		Namespace: constants.NamespaceEta,
 		Category:  ConfigOcrCategory,
 		Name:      ConfigOcrName,
 		Content:   ctype.Json{Data: &cf, Valid: true},
-	}
+	})
 }

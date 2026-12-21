@@ -71,6 +71,10 @@ func (t *UploadTask) plan() UploadPlan {
 
 // InitUpload must be called after checking write access to the target.
 func InitUpload(c *ctx.Context, req UploadRequest) (UploadPlan, error) {
+	return InitUploadBound(c, req, nil)
+}
+
+func InitUploadBound(c *ctx.Context, req UploadRequest, bind Binding) (UploadPlan, error) {
 	cfg, err := config(c)
 	if err != nil {
 		return UploadPlan{}, err
@@ -97,7 +101,7 @@ func InitUpload(c *ctx.Context, req UploadRequest) (UploadPlan, error) {
 		req.AuthorizedFileID = known.ID
 	}
 	if req.AuthorizedFileID != "" {
-		id, e := tryReuse(c, req.AuthorizedFileID, p.SHA256, p.Size, p.Name)
+		id, e := tryReuse(c, req.AuthorizedFileID, p.SHA256, p.Size, p.Name, bind)
 		if e != nil {
 			return UploadPlan{}, e
 		}

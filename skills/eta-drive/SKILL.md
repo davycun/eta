@@ -1,11 +1,11 @@
 ---
 name: eta-drive
-description: 在前端项目接入 Eta Drive 我的文件、团队目录、与我共享、分页搜索、新建目录、重命名、移动、继承权限、授权和撤权。用于 /drive 下的目录与共享操作。
+description: 在前端项目接入 Eta Drive 我的文件、团队目录、与我共享、分页搜索、新建目录、重命名、移动、继承权限、授权和撤权。用于 /drive 下的目录共享、上传、秒传、分片续传、下载和预览。
 ---
 
 # Eta Drive
 
-复用前端项目的 Eta 客户端和登录态。缺少配置时确认 API 基址和 APP。所有请求使用 POST JSON，Authorization 原样使用当前用户登录返回的 authorization，检查 HTTP 和 success 后解包 result。不要将开发凭据写进前端。只在获授权的环境执行实际写入。
+复用前端项目的 Eta 客户端和登录态。缺少配置时确认 API 基址和 APP。除上传字节外均使用 POST JSON，Authorization 原样使用当前用户登录返回的 authorization，检查 HTTP 和 success 后解包 result。不要将开发凭据写进前端。只在获授权的环境执行实际写入。
 
 1. 打开个人视图时调用 `api("/drive/query", {view:"personal"})`。首次调用会创建个人根目录，使用返回的 parent_id 新建子目录。另有 team 和 shared 两个视图。共享项可能没有可见父路径。
 2. 进入目录调用 `api("/drive/query", {view:"children", parent_id:row.id, keyword:"", page_num:1, page_size:20})`。按 data 渲染、total 分页，切换搜索词后重置页码。type 1 为目录，2 为文件。所有 ID 保持字符串。
@@ -42,6 +42,13 @@ await api("/drive/grant", {...target, auth_type: 17})
 await api("/drive/revoke", target)
 ```
 
-当前版本未开放 Drive 上传、复制、删除、下载及预览。业务附件预览和下载通过业务自己的授权接口完成，不将临时 URL 存为附件标识。
+## 上传和访问
+
+1. 从个人根目录响应或用户选中的目录获取 parent_id。按原文件字节计算 SHA-256，POST /drive/upload/init，传 parent_id、name、size、sha256。reused 已写入，直接取 drive_id。不要为试探文件是否存在而初始化。
+2. ordinary 使用 /drive/upload，查询参数传 parent_id、name 和 sha256，正文直接发送 File。multipart 保存 task_id，按服务器 part_size 从 1 编号切片，向 /drive/upload/part 传 parent_id、task_id、part_number。两者均使用 application/octet-stream，保留 Authorization。
+3. 以 APP、用户、目录和文件元数据隔离本地进度。恢复时向 /drive/upload/progress 提交 parent_id 和 task_id，按 received 补片。以相同参数调用 /drive/upload/complete。若已有 drive_id 则停止上传。409 先回查，410 重新初始化，503 先确认是否已写入。普通上传和秒传重复提交会新建文件。
+4. 保存 drive_id，使用服务端实际名称刷新目录。Drive 内下载调用 api("/drive/access", {id: row.id, purpose: "download"})，预览传 preview。默认自动选址，必要时传 mode 为 proxy。按返回地址访问，过期重新申请，禁止向第三方传 Eta 凭据。验证只读用户无法秒传或下载，撤权后无法继续上传。
+
+当前版本未开放复制和删除。业务附件预览和下载通过业务自己的授权接口完成，不将临时 URL 存为附件标识。
 
 详见[独立接口参考](references/api.md)及[调用示例](references/examples.md)。

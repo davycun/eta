@@ -14,3 +14,9 @@ func issueContractDownload(c *ctx.Context, savedDriveID string) (file.Access, er
 该内部签发函数不重复校验 Drive 权限，禁止将其直接包装为接受任意 drive_id 的路由。来自 Drive 页面时须先按 Drive 规则校验。合同直接保存 file_id 时参照 File 集成。业务自行审计，禁止记录完整 URL。
 
 目录与授权的 Go 示例见服务端查询和授权维护。调用方可用 errors.Is 区分 drive.ErrInvalid、drive.ErrDenied 和 drive.ErrConflict。
+
+## 上传事务和升级
+
+上线前对每个 APP 执行实体迁移，增加 t_drive.upload_task_id 可空唯一索引和 t_file_upload_record.business_bound 非空布尔列，历史记录默认 false。File 负责流式存储和去重，Drive 在 UploadBound、InitUploadBound 或 CompleteUploadBound 的事务回调中重新检查目标目录和秒传来源，锁定目录后分配名称并写入逻辑记录。分片任务通过 upload_task_id 找回已提交结果。任务过期清理不删除逻辑文件。
+
+Drive 上传记录的 business_bound 为 true，不能用来通过 File 直传绑定检查。已有的独立直传资格不受影响。管理员访问使用日志记录逻辑 ID，业务日志不应保存 token 或签名 URL。

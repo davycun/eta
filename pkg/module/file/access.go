@@ -22,6 +22,8 @@ import (
 	"gorm.io/gorm"
 )
 
+var ErrDirectUnsupported = errors.New("file: direct access unsupported")
+
 type Mode string
 
 const (
@@ -85,7 +87,7 @@ func IssueAccessURL(c *ctx.Context, id string, purpose Purpose, mode Mode) (Acce
 	}
 	signer, canSign := d.(storage.ReadPresigner)
 	if mode == Direct && !canSign {
-		return Access{}, errors.New("file: direct access unsupported")
+		return Access{}, ErrDirectUnsupported
 	}
 	direct := mode != Proxy && canSign
 	seconds := cfg.AccessTokenTTLSeconds

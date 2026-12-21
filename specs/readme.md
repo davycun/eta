@@ -9,7 +9,7 @@
 | 模块 | 主要需求 | 设计状态 | 开发进度 |
 | --- | --- | --- | --- |
 | [通用文件服务（File）](file/readme.md) | 存储驱动、上传与续传、去重、两种访问 URL | [业务授权与签发边界已确认](file/design.md) | [统一上传、断点续传与上传记录验证通过](file/tasks.md#验证记录) |
-| [文件资源管理（Drive）](drive/readme.md) | 目录、个人与团队文件、共享、权限继承 | [依赖 File](drive/design.md) | [目录和授权 HTTP 已接入](drive/tasks.md) |
+| [文件资源管理（Drive）](drive/readme.md) | 目录、个人与团队文件、共享、权限继承 | [依赖 File](drive/design.md) | [目录、授权、上传和受控访问 HTTP 已接入](drive/tasks.md) |
 
 详见[开发顺序与阶段验收](plan.md#开发顺序与阶段验收)。合同等业务可[选择依赖 Drive 或 File](file/design.md#业务授权)，由业务自己的预览、下载接口独立授权。
 

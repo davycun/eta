@@ -23,7 +23,7 @@
 | [组合事务](integration/readme.md) | 多实体请求与顺序执行 | — |
 | [操作日志](optlog/readme.md) | 按请求或操作者查日志 | — |
 | [任务记录与导入导出边界](task/readme.md) | 任务字段与尚未实现的默认处理器 | — |
-| [Drive 目录与共享](drive/readme.md) | 个人与团队目录、搜索、移动、共享及撤权 | [示例](drive/examples.md) · [接口参考](drive/api.md) · [后端集成](drive/development.md) |
+| [Drive 目录与共享](drive/readme.md) | 个人与团队目录、搜索、移动、共享、上传续传和限时访问 | [示例](drive/examples.md) · [接口参考](drive/api.md) · [后端集成](drive/development.md) |
 | [File 物理文件服务](file/readme.md) | 普通上传、分片续传、业务附件与限时读取 | [示例](file/examples.md) · [接口参考](file/api.md) · [后端集成](file/development.md) |
 | [文件与对象存储](storage/readme.md) | 预签名、上传、下载和对象列表 | — |
 | [业务短信与发送记录](sms/readme.md) | 发送业务验证码与查询任务 | — |

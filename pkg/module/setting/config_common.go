@@ -49,10 +49,10 @@ func GetCommonConfig(db *gorm.DB) CommonConfig {
 }
 
 func AddDefaultCommonConfig(cf LoginConfig) {
-	defaultSettingMap[ConfigCommonCategory+ConfigCommonName] = Setting{
+	Registry(Setting{
 		Namespace: constants.NamespaceEta,
 		Category:  ConfigCommonCategory,
 		Name:      ConfigCommonName,
 		Content:   ctype.Json{Data: &cf, Valid: true},
-	}
+	})
 }

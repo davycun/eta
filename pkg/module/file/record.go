@@ -16,8 +16,9 @@ import (
 // writer of the same content. It is independent of expiring multipart tasks.
 type UploadRecord struct {
 	entity.BaseEntity
-	FileID string `json:"file_id" gorm:"column:file_id;not null;<-:create"`
-	Name   string `json:"name" gorm:"not null;<-:create"`
+	BusinessBound bool   `json:"-" gorm:"not null;default:false;<-:create"`
+	FileID        string `json:"file_id" gorm:"column:file_id;not null;<-:create"`
+	Name          string `json:"name" gorm:"not null;<-:create"`
 }
 
 func (UploadRecord) TableName(n schema.Namer) string {
@@ -31,15 +32,20 @@ func (UploadRecord) AfterMigrator(db *gorm.DB, _ *ctx.Context) error {
 	return dorm.CreateIndex(db, constants.TableFileUploadRecord, "creator_id", "file_id")
 }
 
-func recordUpload(tx *gorm.DB, c *ctx.Context, id, name string) error {
-	r := UploadRecord{FileID: id, Name: name}
+func recordUpload(tx *gorm.DB, c *ctx.Context, id, name string, bind Binding) error {
+	if bind != nil {
+		if err := bind(tx, id); err != nil {
+			return err
+		}
+	}
+	r := UploadRecord{BusinessBound: bind != nil, FileID: id, Name: name}
 	return dorm.WithContext(tx, c).Create(&r).Error
 }
 
 var ErrUploadPermission = errors.New("file: no upload permission")
 
 func uploadedIDs(db *gorm.DB, c *ctx.Context) *gorm.DB {
-	return db.Model(&UploadRecord{}).Where("creator_id = ?", c.GetContextUserId()).Select("file_id")
+	return db.Model(&UploadRecord{}).Where("creator_id = ? AND business_bound = ?", c.GetContextUserId(), false).Select("file_id")
 }
 
 // CheckUploadPermission checks every newly bound ID against this APP and user.

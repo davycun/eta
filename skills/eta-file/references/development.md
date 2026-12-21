@@ -17,3 +17,7 @@ return file.IssueAccessURL(c, attachment.FileID, file.Download, file.Auto)
 ```
 
 c 是登录请求的 *ctx.Context。用途为 Download 或 Preview。Auto 优先驱动直签，无法直签时使用 Proxy。Direct 要求存储支持 ReadPresigner。返回 file.Access，含 url、mode 与 expires_at 时间字符串，默认 300 秒，可分别配置。禁止向前端暴露裸签发函数或完整存储路径。Proxy 使用 Redis 保存临时凭证。业务仅保存 ID，签发失败不降级成公开对象。
+
+## 同事务绑定
+
+需要同步建立逻辑引用时可参考 Drive。UploadBound、InitUploadBound、CompleteUploadBound 的末参为 file.Binding，签名为 func(tx *gorm.DB, fileID string) error。只用传入的 tx 完成业务写入，校验失败返回错误并回滚。初始化仅在秒传命中时执行回调，已完成任务重试不会再次绑定。通过此回调生成的上传记录标记为 business_bound，不赋予 File 直传秒传或绑定资格。

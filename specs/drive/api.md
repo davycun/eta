@@ -2,7 +2,7 @@
 
 [模块入口](readme.md) · [需求总览](../readme.md) · [任务清单](tasks.md)
 
-目录与授权接口已接入，上传和访问地址仍为草案。通用操作沿用 [Eta 参数约定](../../doc/api.md)，所有操作按[权限矩阵](permissions.md#操作校验)校验。
+目录、授权、上传和访问地址已接入，参数见 [HTTP 参考](../../doc/modules/drive/api.md)。通用操作沿用 [Eta 参数约定](../../doc/api.md)，所有操作按[权限矩阵](permissions.md#操作校验)校验。
 
 ## 通用接口
 
@@ -70,7 +70,7 @@ return drive.Revoke(c, folderID, project)
 
 ## 目录上传
 
-计划提供 POST `/drive/upload`、`/drive/upload/init`、`/drive/upload/part`、`/drive/upload/progress`、`/drive/upload/complete`。复用 [File 的交互格式](../file/api.md#file-上传接口)，额外传入目标目录。Drive 校验目录权限后直接调用 File 的 Go 函数，使用独立的目标标识，防止通过 File 直传入口跨任务操作。上传成功并建立逻辑记录后返回 `drive_id`。重复完成同一任务不能重复创建逻辑文件。
+已提供 POST `/drive/upload`、`/drive/upload/init`、`/drive/upload/part`、`/drive/upload/progress`、`/drive/upload/complete`。复用 [File 的交互格式](../file/api.md#file-上传接口)，额外传入目标目录。Drive 校验目录权限后直接调用 File 的 Go 函数，使用独立的目标标识，防止通过 File 直传入口跨任务操作。上传成功并建立逻辑记录后返回 `drive_id`。重复完成同一任务不能重复创建逻辑文件。
 
 合同等业务选择该模式时保存 drive_id。建立关联前调用 `drive.CheckFilePermission(c, driveIDs)` 验证来源使用资格。后续访问只按合同授权。
 
@@ -97,7 +97,7 @@ await api("/drive/update", {
 
 ## 获取访问地址
 
-前端以登录身份提交 `t_drive.id` 和访问用途。Drive 校验权限后由服务端读取 `file_id`，调用 [File 签发函数](../file/api.md#业务模块签发)。前端使用返回的完整 URL，无需传递登录凭据给内容接口或第三方存储。以下为下载交互示例，专用路由和字段待定。
+前端以登录身份提交 `t_drive.id` 和访问用途。Drive 校验权限后由服务端读取 `file_id`，调用 [File 签发函数](../file/api.md#业务模块签发)。前端使用返回的完整 URL，无需传递登录凭据给内容接口或第三方存储。以下为下载交互示例。
 
 ```js
 const access = await api("/drive/access", { id: row.id, purpose: "download" })
@@ -123,7 +123,7 @@ window.location.assign(access.url)
 func IssueAccessURL(c *ctx.Context, driveID string, purpose file.Purpose, mode file.Mode) (file.Access, error)
 ```
 
-- Drive 自己的 HTTP 接口先校验 Read、Usage 和数据范围。合同接口先校验合同权限、操作用途及附件归属。两者独立调用同一函数。
+- Drive 自己的 HTTP 接口先校验 Read、Usage 和数据范围。合同接口先校验合同权限、操作用途及附件归属。两者独立授权，复用同一逻辑文件签发实现。
 - 函数保持原用户和 APP 上下文，只在当前 APP 查询逻辑记录。目录、缺失记录及无有效 file_id 的记录均拒绝。将解析得到的 file_id、用途和模式传给 [File 签发函数](../file/api.md#业务模块签发)，原样返回结果或错误。
 - 内部函数不调用 Drive HTTP 接口，不要求合同用户拥有 Drive 授权，不查询合同。禁止向客户端提供跳过权限校验的开关。
 

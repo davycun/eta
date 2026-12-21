@@ -63,10 +63,10 @@ func GetLoginConfig(db *gorm.DB) (LoginConfig, bool) {
 }
 
 func AddDefaultLoginConfig(cf LoginConfig) {
-	defaultSettingMap[ConfigLoginCategory+ConfigLoginName] = Setting{
+	Registry(Setting{
 		Namespace: constants.NamespaceEta,
 		Category:  ConfigLoginCategory,
 		Name:      ConfigLoginName,
 		Content:   ctype.Json{Data: &cf, Valid: true},
-	}
+	})
 }

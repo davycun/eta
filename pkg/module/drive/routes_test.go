@@ -3,6 +3,7 @@ package drive_test
 import (
 	"crypto/rand"
 	"encoding/json"
+	"strings"
 	"testing"
 	"time"
 
@@ -113,6 +114,10 @@ func TestDriveOrdinaryUser(t *testing.T) {
 		require.Equal(t, status, w.Code, "%s: %.160s", path, w.Body.String())
 		return w.Body.String()
 	}
+	post("upload/init", obj{"parent_id": a.ID, "name": "a.txt", "size": 1, "sha256": strings.Repeat("0", 64)}, 403)
+	post("upload/complete", obj{"parent_id": a.ID, "task_id": "unknown"}, 403)
+	post("access", obj{"id": b.ID, "purpose": "download"}, 403)
+	post("access", obj{"id": a.ID, "purpose": "download", "file_id": "x"}, 400)
 	shared := post("query", obj{"view": "shared"}, 200)
 	require.Contains(t, shared, a.ID)
 	require.NotContains(t, shared, root.ID)

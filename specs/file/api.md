@@ -90,7 +90,7 @@ access, err := file.IssueAccessURL(c, attachment.FileID, file.Download, file.Aut
 
 | 路径 | 输入 | 成功结果 |
 | --- | --- | --- |
-| `/file/upload/init` | JSON 字段 name、size（字节）、sha256（整文件十六进制摘要） | ordinary、multipart 或 reused。只有当前用户在本 APP 有该内容的上传记录才能直接秒传 |
+| `/file/upload/init` | JSON 字段 name、size（字节）、sha256（整文件十六进制摘要） | ordinary、multipart 或 reused。只有当前用户在本 APP 有该内容的独立直传记录才能直接秒传 |
 | `/file/upload` | 查询参数 name、可选 sha256，正文为普通文件 | 文件信息 |
 | `/file/upload/part` | 查询参数 task_id、part_number（从 1 开始），正文为分片 | 已确认的 part_number |
 | `/file/upload/progress` | JSON 字段 task_id | 任务计划和已确认编号 received，已完成时包含 file_id |

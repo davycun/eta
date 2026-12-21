@@ -17,11 +17,12 @@ const (
 
 type Drive struct {
 	entity.BaseEntity
-	ParentID    string  `json:"parent_id" gorm:"column:parent_id;not null;index"`
-	Name        string  `json:"name" gorm:"not null"`
-	Type        int     `json:"type" gorm:"not null;<-:create"`
-	FileID      *string `json:"file_id,omitempty" gorm:"column:file_id;index;<-:create"`
-	InheritAuth *bool   `json:"inherit_auth" gorm:"not null;default:true"`
+	UploadTaskID *string `json:"-" gorm:"column:upload_task_id;<-:create"`
+	ParentID     string  `json:"parent_id" gorm:"column:parent_id;not null;index"`
+	Name         string  `json:"name" gorm:"not null"`
+	Type         int     `json:"type" gorm:"not null;<-:create"`
+	FileID       *string `json:"file_id,omitempty" gorm:"column:file_id;index;<-:create"`
+	InheritAuth  *bool   `json:"inherit_auth" gorm:"not null;default:true"`
 }
 
 func (Drive) TableName(n schema.Namer) string {
@@ -31,5 +32,8 @@ func (Drive) TableName(n schema.Namer) string {
 	return n.TableName(constants.TableDrive)
 }
 func (Drive) AfterMigrator(db *gorm.DB, _ *ctx.Context) error {
-	return dorm.CreateUniqueIndex(db, constants.TableDrive, "parent_id", "name")
+	if err := dorm.CreateUniqueIndex(db, constants.TableDrive, "parent_id", "name"); err != nil {
+		return err
+	}
+	return dorm.CreateUniqueIndex(db, constants.TableDrive, "upload_task_id")
 }

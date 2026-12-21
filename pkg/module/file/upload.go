@@ -85,9 +85,17 @@ func (cfg Config) validateType(typ string) error {
 	return nil
 }
 
+// Binding attaches a business record inside the File metadata transaction.
+// Use only tx for database writes. Returning an error aborts the upload.
+type Binding func(tx *gorm.DB, fileID string) error
+
 // Upload is called after checking the business target's write permission.
 // An empty digest is allowed when the business accepts server-only hashing.
 func Upload(c *ctx.Context, name string, size int64, digest string, src io.Reader) (string, error) {
+	return UploadBound(c, name, size, digest, src, nil)
+}
+
+func UploadBound(c *ctx.Context, name string, size int64, digest string, src io.Reader, bind Binding) (string, error) {
 	cfg, err := config(c)
 	if err != nil {
 		return "", err
@@ -123,7 +131,7 @@ func Upload(c *ctx.Context, name string, size int64, digest string, src io.Reade
 	var id string
 	err = db.WithContext(rc).Transaction(func(tx *gorm.DB) error {
 		var e error
-		id, inserted, e = insertObject(tx, c, obj, name)
+		id, inserted, e = insertObject(tx, c, obj, name, bind)
 		return e
 	})
 	cleanup := func(cause error) error { return discard(rc, driver, obj.StoragePath, cause) }
@@ -149,7 +157,7 @@ func Upload(c *ctx.Context, name string, size int64, digest string, src io.Reade
 	return id, nil
 }
 
-func insertObject(tx *gorm.DB, c *ctx.Context, obj *File, name string) (string, bool, error) {
+func insertObject(tx *gorm.DB, c *ctx.Context, obj *File, name string, bind Binding) (string, bool, error) {
 	insert := dorm.WithContext(tx, c).Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "sha256"}, {Name: "size"}}, DoNothing: true}).Create(obj)
 	if insert.Error != nil {
 		return "", false, insert.Error
@@ -164,7 +172,7 @@ func insertObject(tx *gorm.DB, c *ctx.Context, obj *File, name string) (string, 
 		id = existing.ID
 	}
 	// A record failure rolls the transaction back, so the candidate can be removed.
-	if err := recordUpload(tx, c, id, name); err != nil {
+	if err := recordUpload(tx, c, id, name, bind); err != nil {
 		return "", false, err
 	}
 	return id, inserted, nil
@@ -215,10 +223,10 @@ func writeObject(c *ctx.Context, cfg Config, code string, driver storage.Driver,
 // Use InitUpload when the original name is available.
 // Missing permission and a digest miss both require a normal upload.
 func TryReuse(c *ctx.Context, authorizedID, digest string, size int64) (string, error) {
-	return tryReuse(c, authorizedID, digest, size, "")
+	return tryReuse(c, authorizedID, digest, size, "", nil)
 }
 
-func tryReuse(c *ctx.Context, authorizedID, digest string, size int64, name string) (string, error) {
+func tryReuse(c *ctx.Context, authorizedID, digest string, size int64, name string, bind Binding) (string, error) {
 	cfg, err := config(c)
 	if err != nil || authorizedID == "" {
 		return "", err
@@ -237,7 +245,10 @@ func tryReuse(c *ctx.Context, authorizedID, digest string, size int64, name stri
 	if err = cfg.validateType(obj.MimeType); err != nil {
 		return "", err
 	}
-	if err = recordUpload(c.GetAppGorm().WithContext(requestContext(c)), c, obj.ID, name); err != nil {
+	err = c.GetAppGorm().WithContext(requestContext(c)).Transaction(func(tx *gorm.DB) error {
+		return recordUpload(tx, c, obj.ID, name, bind)
+	})
+	if err != nil {
 		return "", err
 	}
 	return obj.ID, nil

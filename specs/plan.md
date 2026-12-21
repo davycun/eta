@@ -4,7 +4,7 @@
 
 ## 当前接续点
 
-**2026-12-21 · File 已增加统一上传 HTTP 接口及按用户验证绑定资格的能力**
+**2026-12-21 · Drive 已接入上传、续传和限时访问**
 
 [Storage 基础层](file/tasks.md#存储基础层)已实现。两个 Storage 包的回归和竞态测试通过，见[验证记录](file/tasks.md#验证记录)。真实 MinIO、OSS、数据库配置刷新和完整 HTTP 链路尚未联调。
 
@@ -16,9 +16,9 @@
 
 阶段 3 已实现 [t_file_upload 与续传](file/upload.md)，默认 50 MiB 以内普通上传，超过时每片 5 MiB、前端并发 3。新分片确认后有效期重置为 24 小时。已验证新进程恢复、62 MiB 实传、并发完成和过期回收，详见[验证记录](file/tasks.md#验证记录)。业务 HTTP 断开、存储外部联调及保留对象的后续核对仍列在 [File 任务](file/tasks.md#file-基础能力)。
 
-[File 上传接口](file/api.md#file-上传接口)已接入。上传成功后写入 [t_file_upload_record](file/database.md#上传记录)，新增附件由业务方调用 CheckUploadPermission。各业务仍独立提供预览及下载接口。Drive 后续提供同类上传入口，复用 File 函数并返回 drive_id。
+[File 上传接口](file/api.md#file-上传接口)已接入。上传成功后写入 [t_file_upload_record](file/database.md#上传记录)，新增附件由业务方调用 CheckUploadPermission。各业务仍独立提供预览及下载接口。Drive 已提供同类上传入口，复用 File 函数并返回 drive_id。
 
-当前处于[阶段 4 Drive](drive/tasks.md#文件与目录管理)。已实现目录写入、授权继承、附件选择校验与内部签发的 Go 函数。已完成[三种视图与目录查询](drive/api.md#服务端目录查询)、授权后分页及现有 Drive 操作的管理员审计。已接入[直接授权、撤权及审计](drive/permissions.md#授权维护)，通用授权写入已增加保护。已接入[目录和授权 HTTP 接口](../doc/modules/drive/examples.md)，下一步实现 Drive 上传和受控访问，补充跨 APP 实库验证。接入 [File 分片函数](file/api.md#分片调用示例)时保持业务鉴权，完成[跨入口验收](drive/permissions.md#跨入口验收)。File、Drive 尚未发布。
+当前处于[阶段 4 Drive](drive/tasks.md#文件与目录管理)。已实现目录写入、授权继承、附件选择校验与内部签发的 Go 函数。已完成[三种视图与目录查询](drive/api.md#服务端目录查询)、授权后分页及现有 Drive 操作的管理员审计。已接入[直接授权、撤权及审计](drive/permissions.md#授权维护)，通用授权写入已增加保护。已接入[目录和授权 HTTP 接口](../doc/modules/drive/examples.md)，[Drive 上传和受控访问](../doc/modules/drive/api.md)已接入，分片和 File 直传任务隔离。下一步实现复制并核实删除时业务引用的保留规则，再完成[跨入口验收](drive/permissions.md#跨入口验收)和前端演示。File、Drive 尚未发布。
 
 ## 文档建设进度
 

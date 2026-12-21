@@ -8,7 +8,6 @@ import (
 	"github.com/davycun/eta/pkg/common/dorm/ctype"
 	"github.com/davycun/eta/pkg/core/entity"
 	"github.com/davycun/eta/pkg/eta/constants"
-	"golang.org/x/exp/maps"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 	"gorm.io/gorm/schema"
@@ -43,8 +42,7 @@ func (s Setting) AfterMigrator(db *gorm.DB, c *ctx.Context) error {
 		}).
 		// 如果没有数据就初始化一份数据
 		Call(func(cl *caller.Caller) error {
-			if len(defaultSettingMap) > 0 {
-				setList := maps.Values(defaultSettingMap)
+			if setList := defaultSettings(); len(setList) > 0 {
 				cfl := clause.OnConflict{
 					Columns: []clause.Column{
 						{Name: "category"},
