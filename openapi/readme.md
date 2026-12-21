@@ -1,0 +1,34 @@
+# Eta 接口契约工具
+
+[通用 API 参考](../doc/api/readme.md) · [OpenAPI 3.0.3 JSON](openapi.json) · [运行时发现需求](../specs/api-discovery/readme.md)
+
+当前静态文件覆盖 /dict 和 /data/{code} 各十项通用操作。可将 JSON 导入接口工具，按部署设置服务根地址和 Authorization。动态表请求示例仅示意字典形状，必须按当前 APP 的模板替换。import、export 为预留入口。Drive、File 等专用接口目前使用独立 Markdown，未收录到此 JSON。
+
+## Python 与依赖
+
+从仓库根目录运行。维护者使用 pyenv 选择 Python 3.11 或以上版本，uv 根据本目录的 pyproject.toml 和 uv.lock 创建隔离的 .venv。构建脚本优先使用 pyenv which python，仅在未安装 pyenv 时使用 PATH 中的 python3。禁用 uv 自动下载 Python，不修改全局解释器或仓库的 .python-version。首次运行需要获取锁定的包。
+
+```sh
+pyenv version
+uv --version
+./openapi/build.sh
+./openapi/build.sh --check
+```
+
+只验证已有文件时运行最后一条即可。校验模式不会重写文档。修改依赖声明后显式刷新锁文件并提交差异。
+
+```sh
+uv lock --project openapi --python "$(pyenv which python)" --no-python-downloads
+```
+
+## 维护范围
+
+- 在 [build.py](build.py) 维护共享结构、字段和操作示例。脚本生成十个操作页、通用接口首页和 openapi.json。基础规则、Filters、导入导出边界、模块用例由维护者编写。
+- 每次构建同步 eta-api、eta-file、eta-drive 的 references。修改源 Markdown 后重新构建。Skill 内的引用必须随安装包可用。
+- 校验器检查 OpenAPI 规范、Markdown 的 JSON 示例语法、本地文件链接和生成内容差异。它不能证明运行服务的行为或动态模板字段正确。使用项目本地测试配置执行以下独立验证。
+
+```sh
+go test ./pkg/module/dict -run '^TestDocumentedAPI$' -count=1
+```
+
+集成测试向测试 APP 写入独立命名空间的字典数据并在结束时清理。不要指向生产库。

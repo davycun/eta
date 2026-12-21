@@ -1,0 +1,2778 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Eta 通用接口 · 字典与动态数据",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/dict/create": {
+      "post": {
+        "summary": "新增记录",
+        "tags": [
+          "Dictionary"
+        ],
+        "operationId": "Dictionary_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "extra": {},
+                  "conflict": {
+                    "type": "object",
+                    "properties": {
+                      "columns": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "on_constraint": {
+                        "type": "string"
+                      },
+                      "do_nothing": {
+                        "type": "boolean"
+                      },
+                      "update_all": {
+                        "type": "boolean"
+                      },
+                      "do_updates": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  "data": {
+                    "type": "array",
+                    "items": {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Dictionary"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "namespace": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "namespace"
+                          ]
+                        }
+                      ]
+                    },
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "data"
+                ]
+              },
+              "example": {
+                "data": [
+                  {
+                    "namespace": "doc_demo",
+                    "category": "demo",
+                    "name": "note",
+                    "code": "a"
+                  },
+                  {
+                    "namespace": "doc_demo",
+                    "category": "demo",
+                    "name": "memo",
+                    "code": "b"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "检查 code、success 及操作结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "rows_affected": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Dictionary"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "请求失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/data/{code}/create": {
+      "post": {
+        "summary": "新增记录",
+        "tags": [
+          "Dynamic"
+        ],
+        "operationId": "Dynamic_create",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "extra": {},
+                  "conflict": {
+                    "type": "object",
+                    "properties": {
+                      "columns": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "on_constraint": {
+                        "type": "string"
+                      },
+                      "do_nothing": {
+                        "type": "boolean"
+                      },
+                      "update_all": {
+                        "type": "boolean"
+                      },
+                      "do_updates": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  "data": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Dynamic"
+                    },
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "data"
+                ]
+              },
+              "example": {
+                "data": [
+                  {
+                    "namespace": "doc_demo",
+                    "category": "demo",
+                    "name": "note",
+                    "code": "a"
+                  },
+                  {
+                    "namespace": "doc_demo",
+                    "category": "demo",
+                    "name": "memo",
+                    "code": "b"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "检查 code、success 及操作结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "rows_affected": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Dynamic"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "请求失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dict/update": {
+      "post": {
+        "summary": "按版本更新",
+        "tags": [
+          "Dictionary"
+        ],
+        "operationId": "Dictionary_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "extra": {},
+                  "single_transaction": {
+                    "type": "boolean"
+                  },
+                  "columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "data": {
+                    "type": "array",
+                    "items": {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Dictionary"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "updated_at": {
+                              "type": "integer",
+                              "format": "int64"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "updated_at"
+                          ]
+                        }
+                      ]
+                    },
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "data"
+                ]
+              },
+              "example": {
+                "data": [
+                  {
+                    "id": "1001",
+                    "updated_at": 1700000000000,
+                    "name": "edited"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "检查 code、success 及操作结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "rows_affected": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "success_data": {
+                              "type": "array",
+                              "items": {
+                                "$ref": "#/components/schemas/BaseEntity"
+                              }
+                            },
+                            "err_data": {
+                              "type": "array",
+                              "items": {}
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "请求失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/data/{code}/update": {
+      "post": {
+        "summary": "按版本更新",
+        "tags": [
+          "Dynamic"
+        ],
+        "operationId": "Dynamic_update",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "extra": {},
+                  "single_transaction": {
+                    "type": "boolean"
+                  },
+                  "columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "data": {
+                    "type": "array",
+                    "items": {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Dynamic"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "updated_at": {
+                              "type": "integer",
+                              "format": "int64"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "updated_at"
+                          ]
+                        }
+                      ]
+                    },
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "data"
+                ]
+              },
+              "example": {
+                "data": [
+                  {
+                    "id": "1001",
+                    "updated_at": 1700000000000,
+                    "name": "edited"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "检查 code、success 及操作结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "rows_affected": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "success_data": {
+                              "type": "array",
+                              "items": {
+                                "$ref": "#/components/schemas/BaseEntity"
+                              }
+                            },
+                            "err_data": {
+                              "type": "array",
+                              "items": {}
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "请求失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dict/update_by_filters": {
+      "post": {
+        "summary": "按条件更新",
+        "tags": [
+          "Dictionary"
+        ],
+        "operationId": "Dictionary_update_by_filters",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "extra": {},
+                  "filters": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Filter"
+                    },
+                    "minItems": 1
+                  },
+                  "columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "data": {
+                    "$ref": "#/components/schemas/Dictionary"
+                  }
+                },
+                "required": [
+                  "data",
+                  "filters"
+                ]
+              },
+              "example": {
+                "filters": [
+                  {
+                    "column": "namespace",
+                    "operator": "=",
+                    "value": "doc_demo"
+                  }
+                ],
+                "data": {
+                  "remark": "checked"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "检查 code、success 及操作结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "rows_affected": {
+                          "type": "integer",
+                          "format": "int64"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "请求失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/data/{code}/update_by_filters": {
+      "post": {
+        "summary": "按条件更新",
+        "tags": [
+          "Dynamic"
+        ],
+        "operationId": "Dynamic_update_by_filters",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "extra": {},
+                  "filters": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Filter"
+                    },
+                    "minItems": 1
+                  },
+                  "columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "data": {
+                    "$ref": "#/components/schemas/Dynamic"
+                  }
+                },
+                "required": [
+                  "data",
+                  "filters"
+                ]
+              },
+              "example": {
+                "filters": [
+                  {
+                    "column": "namespace",
+                    "operator": "=",
+                    "value": "doc_demo"
+                  }
+                ],
+                "data": {
+                  "remark": "checked"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "检查 code、success 及操作结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "rows_affected": {
+                          "type": "integer",
+                          "format": "int64"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "请求失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dict/delete": {
+      "post": {
+        "summary": "按版本删除",
+        "tags": [
+          "Dictionary"
+        ],
+        "operationId": "Dictionary_delete",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "extra": {},
+                  "data": {
+                    "type": "array",
+                    "items": {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Dictionary"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "updated_at": {
+                              "type": "integer",
+                              "format": "int64"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "updated_at"
+                          ]
+                        }
+                      ]
+                    },
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "data"
+                ]
+              },
+              "example": {
+                "data": [
+                  {
+                    "id": "1001",
+                    "updated_at": 1700000000000
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "检查 code、success 及操作结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "rows_affected": {
+                          "type": "integer",
+                          "format": "int64"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "请求失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/data/{code}/delete": {
+      "post": {
+        "summary": "按版本删除",
+        "tags": [
+          "Dynamic"
+        ],
+        "operationId": "Dynamic_delete",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "extra": {},
+                  "data": {
+                    "type": "array",
+                    "items": {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Dynamic"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "updated_at": {
+                              "type": "integer",
+                              "format": "int64"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "updated_at"
+                          ]
+                        }
+                      ]
+                    },
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "data"
+                ]
+              },
+              "example": {
+                "data": [
+                  {
+                    "id": "1001",
+                    "updated_at": 1700000000000
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "检查 code、success 及操作结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "rows_affected": {
+                          "type": "integer",
+                          "format": "int64"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "请求失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dict/delete_by_filters": {
+      "post": {
+        "summary": "按条件删除",
+        "tags": [
+          "Dictionary"
+        ],
+        "operationId": "Dictionary_delete_by_filters",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "extra": {},
+                  "filters": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Filter"
+                    },
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "filters"
+                ]
+              },
+              "example": {
+                "filters": [
+                  {
+                    "column": "namespace",
+                    "operator": "=",
+                    "value": "doc_demo"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "检查 code、success 及操作结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "rows_affected": {
+                          "type": "integer",
+                          "format": "int64"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "请求失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/data/{code}/delete_by_filters": {
+      "post": {
+        "summary": "按条件删除",
+        "tags": [
+          "Dynamic"
+        ],
+        "operationId": "Dynamic_delete_by_filters",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "extra": {},
+                  "filters": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Filter"
+                    },
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "filters"
+                ]
+              },
+              "example": {
+                "filters": [
+                  {
+                    "column": "namespace",
+                    "operator": "=",
+                    "value": "doc_demo"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "检查 code、success 及操作结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "rows_affected": {
+                          "type": "integer",
+                          "format": "int64"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "请求失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dict/query": {
+      "post": {
+        "summary": "分页查询",
+        "tags": [
+          "Dictionary"
+        ],
+        "operationId": "Dictionary_query",
+        "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "extra": {},
+                  "filters": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Filter"
+                    }
+                  },
+                  "columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "exclude_columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "page_num": {
+                    "type": "integer",
+                    "format": "int64",
+                    "default": 1
+                  },
+                  "page_size": {
+                    "type": "integer",
+                    "format": "int64",
+                    "default": 10
+                  },
+                  "order_by": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "column": {
+                          "type": "string"
+                        },
+                        "asc": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "column"
+                      ]
+                    }
+                  },
+                  "auto_count": {
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "recursive_filters": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Filter"
+                    }
+                  },
+                  "with_tree": {
+                    "type": "boolean"
+                  },
+                  "is_up": {
+                    "type": "boolean"
+                  },
+                  "tree_depth": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              },
+              "example": {
+                "filters": [
+                  {
+                    "column": "namespace",
+                    "operator": "=",
+                    "value": "doc_demo"
+                  }
+                ],
+                "columns": [
+                  "id",
+                  "name",
+                  "updated_at"
+                ],
+                "order_by": [
+                  {
+                    "column": "id",
+                    "asc": true
+                  }
+                ],
+                "auto_count": true,
+                "page_num": 1,
+                "page_size": 10
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "检查 code、success 及操作结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "page_num": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "page_size": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "total": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Dictionary"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "请求失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/data/{code}/query": {
+      "post": {
+        "summary": "分页查询",
+        "tags": [
+          "Dynamic"
+        ],
+        "operationId": "Dynamic_query",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "extra": {},
+                  "filters": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Filter"
+                    }
+                  },
+                  "columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "exclude_columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "page_num": {
+                    "type": "integer",
+                    "format": "int64",
+                    "default": 1
+                  },
+                  "page_size": {
+                    "type": "integer",
+                    "format": "int64",
+                    "default": 10
+                  },
+                  "order_by": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "column": {
+                          "type": "string"
+                        },
+                        "asc": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "column"
+                      ]
+                    }
+                  },
+                  "auto_count": {
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "recursive_filters": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Filter"
+                    }
+                  },
+                  "with_tree": {
+                    "type": "boolean"
+                  },
+                  "is_up": {
+                    "type": "boolean"
+                  },
+                  "tree_depth": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              },
+              "example": {
+                "filters": [
+                  {
+                    "column": "namespace",
+                    "operator": "=",
+                    "value": "doc_demo"
+                  }
+                ],
+                "columns": [
+                  "id",
+                  "name",
+                  "updated_at"
+                ],
+                "order_by": [
+                  {
+                    "column": "id",
+                    "asc": true
+                  }
+                ],
+                "auto_count": true,
+                "page_num": 1,
+                "page_size": 10
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "检查 code、success 及操作结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "page_num": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "page_size": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "total": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Dynamic"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "请求失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dict/detail/{id}": {
+      "post": {
+        "summary": "按 ID 查看详情",
+        "tags": [
+          "Dictionary"
+        ],
+        "operationId": "Dictionary_detail",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "extra": {},
+                  "columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "exclude_columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "example": {
+                "columns": [
+                  "id",
+                  "name",
+                  "updated_at"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "检查 code、success 及操作结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "page_num": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "page_size": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Dictionary"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "请求失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/data/{code}/detail/{id}": {
+      "post": {
+        "summary": "按 ID 查看详情",
+        "tags": [
+          "Dynamic"
+        ],
+        "operationId": "Dynamic_detail",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "extra": {},
+                  "columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "exclude_columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "example": {
+                "columns": [
+                  "id",
+                  "name",
+                  "updated_at"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "检查 code、success 及操作结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "page_num": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "page_size": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Dynamic"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "请求失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dict/count": {
+      "post": {
+        "summary": "统计记录数",
+        "tags": [
+          "Dictionary"
+        ],
+        "operationId": "Dictionary_count",
+        "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "extra": {},
+                  "filters": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Filter"
+                    }
+                  }
+                }
+              },
+              "example": {
+                "filters": [
+                  {
+                    "column": "namespace",
+                    "operator": "=",
+                    "value": "doc_demo"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "检查 code、success 及操作结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "page_num": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "page_size": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "total": {
+                          "type": "integer",
+                          "format": "int64"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "请求失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/data/{code}/count": {
+      "post": {
+        "summary": "统计记录数",
+        "tags": [
+          "Dynamic"
+        ],
+        "operationId": "Dynamic_count",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "extra": {},
+                  "filters": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Filter"
+                    }
+                  }
+                }
+              },
+              "example": {
+                "filters": [
+                  {
+                    "column": "namespace",
+                    "operator": "=",
+                    "value": "doc_demo"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "检查 code、success 及操作结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "page_num": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "page_size": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "total": {
+                          "type": "integer",
+                          "format": "int64"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "请求失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dict/aggregate": {
+      "post": {
+        "summary": "分组聚合",
+        "tags": [
+          "Dictionary"
+        ],
+        "operationId": "Dictionary_aggregate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "extra": {},
+                  "filters": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Filter"
+                    }
+                  },
+                  "page_num": {
+                    "type": "integer",
+                    "format": "int64",
+                    "default": 1
+                  },
+                  "page_size": {
+                    "type": "integer",
+                    "format": "int64",
+                    "default": 10
+                  },
+                  "order_by": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "column": {
+                          "type": "string"
+                        },
+                        "asc": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "column"
+                      ]
+                    }
+                  },
+                  "auto_count": {
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "group_columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "aggregate_columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "column": {
+                          "type": "string"
+                        },
+                        "agg_func": {
+                          "type": "string"
+                        },
+                        "alias": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "column",
+                        "agg_func"
+                      ]
+                    }
+                  },
+                  "having": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "column": {
+                          "type": "string"
+                        },
+                        "agg_func": {
+                          "type": "string"
+                        },
+                        "operator": {
+                          "type": "string"
+                        },
+                        "value": {}
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "aggregate_columns"
+                ]
+              },
+              "example": {
+                "filters": [
+                  {
+                    "column": "namespace",
+                    "operator": "=",
+                    "value": "doc_demo"
+                  }
+                ],
+                "group_columns": [
+                  "category"
+                ],
+                "aggregate_columns": [
+                  {
+                    "column": "id",
+                    "agg_func": "count",
+                    "alias": "items"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "检查 code、success 及操作结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "page_num": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "page_size": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "请求失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/data/{code}/aggregate": {
+      "post": {
+        "summary": "分组聚合",
+        "tags": [
+          "Dynamic"
+        ],
+        "operationId": "Dynamic_aggregate",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "extra": {},
+                  "filters": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Filter"
+                    }
+                  },
+                  "page_num": {
+                    "type": "integer",
+                    "format": "int64",
+                    "default": 1
+                  },
+                  "page_size": {
+                    "type": "integer",
+                    "format": "int64",
+                    "default": 10
+                  },
+                  "order_by": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "column": {
+                          "type": "string"
+                        },
+                        "asc": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "column"
+                      ]
+                    }
+                  },
+                  "auto_count": {
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "group_columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "aggregate_columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "column": {
+                          "type": "string"
+                        },
+                        "agg_func": {
+                          "type": "string"
+                        },
+                        "alias": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "column",
+                        "agg_func"
+                      ]
+                    }
+                  },
+                  "having": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "column": {
+                          "type": "string"
+                        },
+                        "agg_func": {
+                          "type": "string"
+                        },
+                        "operator": {
+                          "type": "string"
+                        },
+                        "value": {}
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "aggregate_columns"
+                ]
+              },
+              "example": {
+                "filters": [
+                  {
+                    "column": "namespace",
+                    "operator": "=",
+                    "value": "doc_demo"
+                  }
+                ],
+                "group_columns": [
+                  "category"
+                ],
+                "aggregate_columns": [
+                  {
+                    "column": "id",
+                    "agg_func": "count",
+                    "alias": "items"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "检查 code、success 及操作结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "page_num": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "page_size": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "请求失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/dict/partition": {
+      "post": {
+        "summary": "窗口统计",
+        "tags": [
+          "Dictionary"
+        ],
+        "operationId": "Dictionary_partition",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "extra": {},
+                  "filters": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Filter"
+                    }
+                  },
+                  "columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "page_num": {
+                    "type": "integer",
+                    "format": "int64",
+                    "default": 1
+                  },
+                  "page_size": {
+                    "type": "integer",
+                    "format": "int64",
+                    "default": 10
+                  },
+                  "order_by": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "column": {
+                          "type": "string"
+                        },
+                        "asc": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "column"
+                      ]
+                    }
+                  },
+                  "auto_count": {
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "partition_columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "columns": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "agg_column": {
+                          "type": "string"
+                        },
+                        "agg_func": {
+                          "type": "string"
+                        },
+                        "alias": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "columns",
+                        "agg_column",
+                        "agg_func"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "partition_columns"
+                ]
+              },
+              "example": {
+                "filters": [
+                  {
+                    "column": "namespace",
+                    "operator": "=",
+                    "value": "doc_demo"
+                  }
+                ],
+                "columns": [
+                  "id",
+                  "category"
+                ],
+                "partition_columns": [
+                  {
+                    "columns": [
+                      "category"
+                    ],
+                    "agg_column": "id",
+                    "agg_func": "count",
+                    "alias": "items"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "检查 code、success 及操作结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "page_num": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "page_size": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "请求失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/data/{code}/partition": {
+      "post": {
+        "summary": "窗口统计",
+        "tags": [
+          "Dynamic"
+        ],
+        "operationId": "Dynamic_partition",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "extra": {},
+                  "filters": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Filter"
+                    }
+                  },
+                  "columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "page_num": {
+                    "type": "integer",
+                    "format": "int64",
+                    "default": 1
+                  },
+                  "page_size": {
+                    "type": "integer",
+                    "format": "int64",
+                    "default": 10
+                  },
+                  "order_by": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "column": {
+                          "type": "string"
+                        },
+                        "asc": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "column"
+                      ]
+                    }
+                  },
+                  "auto_count": {
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "partition_columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "columns": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "agg_column": {
+                          "type": "string"
+                        },
+                        "agg_func": {
+                          "type": "string"
+                        },
+                        "alias": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "columns",
+                        "agg_column",
+                        "agg_func"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "partition_columns"
+                ]
+              },
+              "example": {
+                "filters": [
+                  {
+                    "column": "namespace",
+                    "operator": "=",
+                    "value": "doc_demo"
+                  }
+                ],
+                "columns": [
+                  "id",
+                  "category"
+                ],
+                "partition_columns": [
+                  {
+                    "columns": [
+                      "category"
+                    ],
+                    "agg_column": "id",
+                    "agg_func": "count",
+                    "alias": "items"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "检查 code、success 及操作结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "page_num": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "page_size": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "请求失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "security": [
+    {
+      "Eta": []
+    }
+  ],
+  "components": {
+    "schemas": {
+      "Filter": {
+        "type": "object",
+        "properties": {
+          "column": {
+            "type": "string"
+          },
+          "operator": {
+            "type": "string",
+            "enum": [
+              "=",
+              "!=",
+              ">",
+              ">=",
+              "<",
+              "<=",
+              "in",
+              "not in",
+              "like",
+              "is",
+              "is not"
+            ]
+          },
+          "value": {},
+          "logical_operator": {
+            "type": "string",
+            "enum": [
+              "and",
+              "or",
+              "AND",
+              "OR"
+            ]
+          },
+          "filters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Filter"
+            }
+          },
+          "expr": {
+            "$ref": "#/components/schemas/Expression"
+          }
+        }
+      },
+      "Expression": {
+        "type": "object",
+        "properties": {
+          "expr": {
+            "type": "string"
+          },
+          "vars": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "column",
+                    "value"
+                  ]
+                },
+                "value": {}
+              },
+              "required": [
+                "type",
+                "value"
+              ]
+            }
+          }
+        },
+        "required": [
+          "expr"
+        ]
+      },
+      "BaseEntity": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "creator_id": {
+            "type": "string"
+          },
+          "updater_id": {
+            "type": "string"
+          },
+          "remark": {
+            "type": "string"
+          }
+        }
+      },
+      "Dictionary": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseEntity"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "namespace": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "category": {
+                "type": "string"
+              },
+              "alias": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "parent_id": {
+                "type": "string"
+              },
+              "order": {
+                "type": "integer",
+                "format": "int64"
+              }
+            }
+          }
+        ]
+      },
+      "Dynamic": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseEntity"
+          },
+          {
+            "type": "object",
+            "additionalProperties": true
+          }
+        ]
+      },
+      "Error": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "success": {
+            "type": "boolean"
+          },
+          "full_message": {
+            "type": "string"
+          },
+          "result": {}
+        }
+      }
+    },
+    "securitySchemes": {
+      "Eta": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "Authorization"
+      }
+    }
+  }
+}
