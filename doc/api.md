@@ -1,6 +1,6 @@
 # 实体增删改查与统计
 
-[文档首页](readme.md) · [请求函数](client.md) · [动态数据](modules/data/readme.md)
+[文档首页](readme.md) · [请求函数](client.md) · [模板接口](modules/template/api.md) · [动态数据](modules/data/readme.md)
 
 [分操作完整参考](api/readme.md) · [Filters 专项](api/filters/readme.md) · [错误处理](api/error.md)
 

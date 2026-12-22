@@ -1,104 +1,155 @@
-# 动态模板设计
+# 从巡检表到前端页面
 
-[模块首页](readme.md) · [文档首页](../../readme.md) · [前端接入](../../client.md) · [通用接口](../../api.md)
+[建表步骤](readme.md) · [API 参考](api.md) · [条件与统计](dynamic-api.md) · [服务端接入](development.md)
 
-## 工作原理
+以下 JavaScript 按顺序放入同一个浏览器 ES 模块，依赖 fetch。基址可用带代理路径的 URL，authorization 来自当前用户登录结果。建表初始化和业务页面分开运行。示例不自动登录、建表或删除记录。
 
-模板相当于表单定义。创建回调校验字段名、补齐编码与表名，再处理建表、索引和触发器。code 在模板表上有唯一索引，省略物理表名时默认使用 d_ 加编码。以下示例需要开发应用中的建表权限。
+## 请求层
+
+```js
+function etaClient(baseURL, authorization) {
+  if (!baseURL || !authorization) throw new Error("请先选择应用并登录")
+  const base = baseURL.replace(/\/+$/, "")
+  return async (path, body = {}) => {
+    const r = await fetch(base + path, {
+      method: "POST", redirect: "error",
+      headers: {"Content-Type":"application/json", Authorization:authorization},
+      body: JSON.stringify(body)
+    })
+    const envelope = await r.json().catch(() => null)
+    if (r.status === 401) throw new Error("请重新登录")
+    if (r.status === 403) throw new Error("请核对应用和权限")
+    if (!r.ok || envelope?.success !== true || envelope.code === "404" || !envelope.result)
+      throw new Error("请求未确认，写入请先回查，HTTP " + r.status)
+    return envelope.result
+  }
+}
+```
 
 ## 查询是否已有巡检模板
 
-`POST /template/query`
-
-存在时先核对字段，已有同名模板不能重复创建。前端可按 table.fields[].title 渲染标签、按 name 生成提交键。
+开发工具中使用管理账号。已经通过 Skill 初始化的项目可直接跳到业务页面。创建超时后重新以默认只读方式调用，已有同名表时检查业务含义和附加约束。
 
 ```js
-await api("/template/query", {
-  "filters": [
-    {
-      "column": "code",
-      "operator": "=",
-      "value": "inspection"
-    }
-  ],
-  "columns": [
-    "id",
-    "code",
-    "title",
-    "status",
-    "table"
-  ]
-})
+const inspection = {
+  namespace:"demo", code:"inspection", title:"设备巡检", status:"ready",
+  table:{fields:[
+    {name:"device_name",title:"设备名称",type:"string",comment:"设备显示名称",binding_tag:"required"},
+    {name:"outcome",title:"巡检结果",type:"string",comment:"巡检结果编码"}
+  ]}
+}
+
+async function prepareInspection(api, allowCreate = false) {
+  const find = async () => {
+    const r = await api("/template/query", {
+      filters:[{column:"code",operator:"=",value:inspection.code}],
+      columns:["id","namespace","code","title","status","table"],
+      page_num:1, page_size:2, auto_count:true
+    })
+    if (!Array.isArray(r.data) || r.data.length > 1 || (r.total ?? 0) !== r.data.length)
+      throw new Error("请核实模板查询范围")
+    return r.data[0]
+  }
+  let model = await find()
+  if (!model && allowCreate) {
+    const result = await api("/template/create", {data:[inspection]})
+    if (result.rows_affected !== 1) throw new Error("建表结果不明，请回查")
+    model = await find()
+  }
+  const fields = model?.table?.fields
+  if (!model?.id || model.code !== inspection.code || model.namespace !== inspection.namespace ||
+      model.status !== "ready" || model.table?.table_name !== "d_inspection" ||
+      !Array.isArray(fields) || fields.length !== inspection.table.fields.length ||
+      model.table.indexes?.length || inspection.table.fields.some(f => !fields.some(g =>
+        g.name === f.name && g.type === f.type && (g.binding_tag ?? "") === (f.binding_tag ?? ""))))
+    throw new Error("缺表、状态异常或结构不同，请核对后再使用")
+  const probe = await api("/data/" + model.code + "/query", {columns:["id"],page_size:1})
+  if (!Array.isArray(probe.data)) throw new Error("未确认读取权限")
+  return {template_id:model.id, code:model.code}
+}
 ```
 
 ## 创建两字段表单
 
-`POST /template/create`
-
-每个字段都需要 name、title、type 和 comment。类型使用 ctype 注册名，字段名建议用下划线和小写字母。status 支持 ready 和 disable。
-
-```js
-await api("/template/create", {
-  "data": [
-    {
-      "namespace": "demo",
-      "code": "inspection",
-      "title": "设备巡检",
-      "status": "ready",
-      "table": {
-        "fields": [
-          {
-            "name": "device_name",
-            "title": "设备名称",
-            "type": "string",
-            "comment": "设备显示名称",
-            "binding_tag": "required"
-          },
-          {
-            "name": "outcome",
-            "title": "巡检结果",
-            "type": "string",
-            "comment": "对应巡检结果字典编码"
-          }
-        ]
-      }
-    }
-  ]
-})
-```
+先运行 `await prepareInspection(etaClient(baseURL, adminAuthorization))`。只有按[指南](readme.md#查找巡检表)确认缺表并获准创建后，才传第二个参数 true。再次以默认参数执行应返回相同模板 ID。用[登记流程](readme.md#登记与复用)保留映射。不要将本段管理逻辑放入普通用户的启动代码。
 
 ## 找到可用表单
 
-`POST /template/query`
-
-用户选中巡检表单后，使用 code 拼接 /data/inspection/query。
+管理端选择器可用以下函数分页展示已就绪模板。使用返回的 code 核实定义后再打开对应页面。仅按 title 或 alias 匹配可能选错表。
 
 ```js
-await api("/template/query", {
-  "filters": [
-    {
-      "column": "namespace",
-      "operator": "=",
-      "value": "demo"
+function readyForms(api, page_num = 1) {
+  return api("/template/query", {
+    filters:[{column:"namespace",operator:"=",value:"demo"},{column:"status",operator:"=",value:"ready"}],
+    columns:["id","code","title","alias"], page_num, page_size:20, auto_count:true,
+    order_by:[{column:"id",asc:true}]
+  })
+}
+```
+
+## 业务页面
+
+下面只使用普通用户会话。将已登记的 inspection 作为页面常量。输入控件只允许提交设备名和结果，版本冲突时保留草稿并重新读取。
+
+```js
+function inspectionPage(api) {
+  const post = (action, body) => api("/data/inspection/" + action, body)
+  const columns = ["id","updated_at","device_name","outcome"]
+  function version(row) {
+    if (typeof row?.id !== "string" || !row.id || !Number.isSafeInteger(row.updated_at) || row.updated_at <= 0)
+      throw new Error("请先刷新记录")
+    return {id:row.id, updated_at:row.updated_at}
+  }
+  async function detail(id) {
+    if (typeof id !== "string" || !id) throw new Error("缺少记录 ID")
+    const row = (await post("detail/" + encodeURIComponent(id), {columns})).data?.[0]
+    if (row?.id !== id) throw new Error("记录不存在或不可见")
+    version(row)
+    return row
+  }
+  return {
+    detail,
+    async list(onlyIssues = false, page_num = 1) {
+      const filters = onlyIssues ? [{column:"outcome",operator:"=",value:"issue"}] : []
+      const r = await post("query", {columns,filters,page_num,page_size:20,auto_count:true,
+        order_by:[{column:"id",asc:false}]})
+      return {rows:r.data ?? [], total:r.total ?? 0}
     },
-    {
-      "column": "status",
-      "operator": "=",
-      "value": "ready"
+    async add(device_name, outcome) {
+      if (!device_name?.trim() || !["ok","issue"].includes(outcome)) throw new Error("请检查设备和结果")
+      const r = await post("create", {data:[{device_name:device_name.trim(),outcome}]})
+      if (r.rows_affected !== 1) throw new Error("新增结果不明，请刷新核对")
+    },
+    async resolve(row) {
+      const r = await post("update", {data:[{...version(row),outcome:"ok"}]})
+      if (r.data?.err_data?.length || !r.data?.success_data?.some(x => x.id === row.id))
+        throw new Error("保存未确认，请刷新并比较草稿")
+      return detail(row.id)
+    },
+    async remove(row) {
+      const r = await post("delete", {data:[version(row)]})
+      if (r.rows_affected !== 1) throw new Error("删除未确认，请刷新列表")
     }
-  ],
-  "columns": [
-    "code",
-    "title",
-    "alias"
-  ]
-})
+  }
+}
 ```
 
 ## 联调要点
 
-改变已有字段可能引发表结构变更。先在独立应用验证旧数据与前端表单兼容性，再发布变更。下一步是[写入巡检数据](../data/readme.md)。
+以下演示只在空测试表中手动运行一次。已有数据时通过用户选中的 ID 打开详情，不要按设备名自动修改历史记录。
 
-## 源码入口
+```js
+async function tryInspection(baseURL, authorization) {
+  const page = inspectionPage(etaClient(baseURL, authorization))
+  if ((await page.list()).total !== 0) throw new Error("请换用空测试表")
+  await page.add("二号泵", "issue")
+  const {rows,total} = await page.list(true)
+  if (total !== 1 || rows[0]?.device_name !== "二号泵") throw new Error("请核对新增结果")
+  const chosen = await page.detail(rows[0].id)
+  const saved = await page.resolve(chosen)
+  if (saved.outcome !== "ok" || (await page.list(true)).total !== 0) throw new Error("请刷新核对")
+  return saved
+}
+```
 
-[template/entity.go](../../../pkg/module/template/entity.go) · [template_srv/service_callbacks_create.go](../../../pkg/module/template/template_srv/service_callbacks_create.go) · [entity/table.go](../../../pkg/core/entity/table.go) · [ctype/ctype.go](../../../pkg/common/dorm/ctype/ctype.go)
+运行 `const saved = await tryInspection(baseURL, authorization)`。成功后记录保留，异常列表为空。只有确认删除该测试记录时才调用 `await inspectionPage(etaClient(baseURL, authorization)).remove(saved)`。实际 UI 中保存期间禁用按钮，在 finally 恢复。切换用户或 APP 后丢弃旧列表、版本和请求客户端。

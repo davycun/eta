@@ -11,6 +11,8 @@ description: 在前端项目中实现已有动态模板的记录管理和 /data/
 
 示例约定 api(path, body, method = "POST") 返回已解包的 result。普通请求发 JSON，Authorization 原样使用登录返回的 authorization。检查 HTTP 状态与 success 后再读结果。登录用 POST /oauth2/login 提交 username、password 和可选 app_id。部署启用传输加密时复用其协议客户端。
 
+用完整 code 构造路径，包括开头的 d 和下划线。device 与 d_device 可以同时存在。服务端先精确匹配 code，找不到才按实际表名匹配。不要依赖表名回退。旧版可能裁掉前导字符，未确认服务端修复时先核实该编码的路由目标。
+
 ## 先读取实际字段
 
 ```js

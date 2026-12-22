@@ -36,7 +36,9 @@ func (s *DefaultService) UpdateByFilters(args *dto.Param, result *dto.Result) er
 	if len(args.Filters) < 1 {
 		return errors.New("不允许更新全量数据")
 	}
-	cfg.CurDB = entity.SetTableName(cfg.CurDB, s.NewEntityPointer())
+	// Anonymous dynamic structs have no Go type name. Use the resolved table
+	// from the request, as Create and DeleteByFilters do.
+	cfg.CurDB = dorm.TableWithContext(cfg.TxDB, s.GetContext(), s.GetTableName())
 	err = caller.NewCaller().
 		Call(func(cl *caller.Caller) error {
 			return cfg.Before()
