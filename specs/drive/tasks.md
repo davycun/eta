@@ -11,7 +11,7 @@
 - [x] 实现个人根目录、团队根目录、与我共享、继承与中断，以及查询、目录写入和附件选择的管理员审计。
 - [x] 在 Go 层实现目录查询、当前视图搜索、权限过滤后计数和分页。
 - [x] 实现团队与个人共享的授权、撤权及审计，验证通用授权接口不会绕过 Drive Admin。
-- [ ] 补齐上传失败的管理员审计，验证外层事务回滚后仍保留失败记录。
+- [x] 补齐上传失败的管理员审计，验证外层事务回滚后仍保留失败记录。
 - [ ] 确认[接口草案](api.md)中的枚举、字段、错误码与专用路由，补充前端调用示例。
 - [x] 实现目录新建、自动编号、重命名、移动、切换继承和批量更新的 Go 函数。
 - [x] 接入目录查询、新建、重命名、移动、授权和撤权 HTTP，防止循环引用和越权更新。
@@ -84,3 +84,10 @@
 - 首轮回归中 TestSigningModes 仍断言 AWS 签名参数。按当前 OSS 原生 SDK 改为校验 x-oss-expires 和 x-oss-signature。重跑 `go test -p 1 ./pkg/module/drive ./pkg/module/file ./pkg/module/setting ./pkg/module/authorize/auth -count=1` 四包通过。
 - `./openapi/build.sh` 和 `./openapi/build.sh --check` 均通过。核对 Drive 路由集合、文档与契约一致，31 个接口 JSON 样例通过 Schema 校验。curl 片段通过 bash -n。临时目录安装 Codex 和 Claude Code 版 Skill，检查相对链接和锚点。
 - 11 个 JavaScript 片段语法检查通过，使用 Node 模拟请求验证普通上传、秒传及中断后仅补缺片。未进行真实浏览器端到端测试，未对公网运行写入类 curl。完整跨 APP HTTP 与异常注入仍待验证。
+
+### 2026-12-22 · Drive 上传审计与跨 APP 隔离
+
+- [HTTP 集成测试](../../pkg/module/file/drive_isolation_test.go)使用同一用户在两个 APP 的不同身份，验证请求头不能切换文件归属，检查目录查询、上传、访问、更新、删除、分片任务与管理员审计的隔离。
+- 复现上传失败审计随事务回滚丢失。修复后，普通上传、秒传和分片合并在写入上传记录失败时均保留失败审计，无错误成功记录。分片任务可继续合并，重复完成不重复创建文件。
+- `go test ./pkg/module/file -race -run 'TestDriveAppHTTP|TestDriveUploadInterruptedHTTP' -count=2` 连续两次通过。中断通过 HTTP 测试请求模拟，未进行浏览器断网实测。
+- `go test -p 1 ./pkg/module/drive ./pkg/module/file ./pkg/module/setting ./pkg/module/authorize/auth -count=1` 四包通过。`./openapi/build.sh` 与 `./openapi/build.sh --check` 通过，覆盖 42 项操作和 68 份 Markdown。

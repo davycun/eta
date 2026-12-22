@@ -4,9 +4,9 @@
 
 ## 当前接续点
 
-**2026-12-21 · Drive 已接入复制、删除并验证合同授权**
+**2026-12-22 · 存储联调与 APP 配置隔离**
 
-[Storage 基础层](file/tasks.md#存储基础层)已实现。两个 Storage 包的回归和竞态测试通过，见[验证记录](file/tasks.md#验证记录)。2026-12-22 已切换 MinIO 和 OSS 原生 SDK。Silo 读写和清理通过。OSS 读取与签名通过，删除返回 AccessDenied，待授权后复验原生上传与清理。数据库配置刷新和完整 HTTP 链路尚未联调。
+[Storage 基础层](file/tasks.md#存储基础层)已实现。两个 Storage 包的回归和竞态测试通过，见[验证记录](file/tasks.md#验证记录)。2026-12-22 已切换 MinIO 和 OSS 原生 SDK。Silo 和 OSS 均通过原生 SDK 上传、代理下载、签名直连、到期拒绝及清理验证。上轮 OSS 遗留对象已删除。
 
 **测试环境验证**　按 [README](../readme.md#快速开始) 的模板，在独立端口使用 PostgreSQL 18 与 Redis 8 运行编译后的 Eta 和测试二进制。服务与进程内依赖健康检查均通过，`http_tes` 新用例连续两轮通过。重新测试时使用独立的 `.local/config_local.yml`。
 
@@ -18,7 +18,7 @@
 
 [File 上传接口](file/api.md#file-上传接口)已接入。上传成功后写入 [t_file_upload_record](file/database.md#上传记录)，新增附件由业务方调用 CheckUploadPermission。各业务仍独立提供预览及下载接口。Drive 已提供同类上传入口，复用 File 函数并返回 drive_id。
 
-当前处于[阶段 4 Drive](drive/tasks.md#文件与目录管理)。已实现目录写入、授权继承、附件选择校验与内部签发的 Go 函数。已完成[三种视图与目录查询](drive/api.md#服务端目录查询)、授权后分页及现有 Drive 操作的管理员审计。已接入[直接授权、撤权及审计](drive/permissions.md#授权维护)，通用授权写入已增加保护。已接入[目录和授权 HTTP 接口](../doc/modules/drive/examples.md)，[Drive 上传和受控访问](../doc/modules/drive/api.md)已接入，分片和 File 直传任务隔离。复制、删除及[模拟合同跨入口验收](drive/permissions.md#跨入口验收)已完成。下一步补充管理员上传失败审计及跨 APP HTTP 验证。前端演示暂缓。File、Drive 尚未发布。
+当前处于[阶段 4 Drive](drive/tasks.md#文件与目录管理)。已实现目录写入、授权继承、附件选择校验与内部签发的 Go 函数。已完成[三种视图与目录查询](drive/api.md#服务端目录查询)、授权后分页及现有 Drive 操作的管理员审计。已接入[直接授权、撤权及审计](drive/permissions.md#授权维护)，通用授权写入已增加保护。已接入[目录和授权 HTTP 接口](../doc/modules/drive/examples.md)，[Drive 上传和受控访问](../doc/modules/drive/api.md)已接入，分片和 File 直传任务隔离。复制、删除及[模拟合同跨入口验收](drive/permissions.md#跨入口验收)已完成。已补充[跨 APP 上传、访问和失败审计验证](drive/tasks.md#验证记录)。[APP 库配置切换与旧入口隔离](file/tasks.md#验证记录)通过。通用 /setting 双写后发现平台库残留临时配置，已清理。维护者确认保留 /setting 双写与平台默认值回退。部署时应核对各 APP 的实际存储空间。下一步按 File 样板整理 Template 模块文档。前端演示暂缓。File、Drive 尚未发布。
 
 ## 文档建设进度
 
