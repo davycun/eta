@@ -35,4 +35,4 @@ id 是内部注册类型。公共字段由框架提供，不重复声明。关�
 {"indexes":[{"class":"UNIQUE","fields":["inspection_no"]}]}
 ```
 
-[TableIndex 与 TableField](../../../pkg/core/entity/table.go) 支持组合索引，列顺序有意义。只允许可信管理员配置高级属性。table.history、field_updater 和 ra_db_fields 会影响触发器。签名与加密设置涉及敏感材料，不得复制到前端定义或 AI 登记文件。参见[定义字段](api.md#定义字段)及[迁移流程](development.md#变更已有表)。
+[TableIndex 与 TableField](../../../pkg/core/entity/table.go) 支持组合索引，列顺序有意义。建议部署方将高级属性配置限制在可信管理人员范围内。table.history、field_updater 和 ra_db_fields 会影响触发器。签名与加密设置涉及敏感材料，不得复制到前端定义或 AI 登记文件。参见[定义字段](api.md#定义字段)及[迁移流程](development.md#变更已有表)。
