@@ -430,7 +430,7 @@ go test ./pkg/common/storage -run '^TestStorageLocalStream$' -count=1
 go test ./pkg/common/http_tes -run '^TestHealthDependencies$' -count=1
 ```
 
-[配置加载器](pkg/common/http_tes/config.go) 从测试工作目录向上查找到 Go 模块根目录。即使使用 `-run`，导入 http_tes 的测试包仍会执行初始化。业务用例可能依赖测试账号、应用、权限或外部服务，确认环境隔离后再按需运行 `go test -p 1 ./... -count=1`。测试编写规范见 [AGENTS.md](AGENTS.md#测试用例与执行要求)。
+[配置加载器](pkg/common/http_tes/config.go) 从测试工作目录向上查找到 Go 模块根目录。即使使用 `-run`，导入 http_tes 的测试包仍会执行初始化。业务用例可能依赖测试账号、应用、权限或外部服务，确认环境隔离后再按需运行 `go test -p 1 ./... -count=1`。测试编写规范见 [eta-testing](.agents/skills/eta-testing/SKILL.md)。
 
 按示例配置启动后，可通过 [expvar](http://127.0.0.1:6060/debug/vars) 查看运行指标，通过 [pprof](http://127.0.0.1:6060/debug/pprof/) 分析性能。服务和监控端口默认监听所有网络接口，请限制监控端口的访问范围。
 
