@@ -49,7 +49,12 @@ def create(root, records, args):
                 raise ValueError(f"{issue} 已归档在 {path}")
         key = f"{args.issue}-{args.slug}"
     else:
-        key = f"{today:%Y%m%d}-{args.slug}-{secrets.token_hex(3)}"
+        # Reuse the identifier from a previously previewed branch, even after midnight.
+        candidate = (args.branch or "").split("/")[-1]
+        if re.fullmatch(rf"[0-9]{{8}}-{args.slug}-[0-9a-f]{{6}}", candidate):
+            key = candidate
+        else:
+            key = f"{today:%Y%m%d}-{args.slug}-{secrets.token_hex(3)}"
     branch = args.branch or f"{args.kind}/{key}"
     if git("check-ref-format", "--branch", branch) != branch:
         raise ValueError("请使用实际分支名")
@@ -59,6 +64,23 @@ def create(root, records, args):
     target = root / key
     if target.exists() or any(root.glob(f"archive/*/{key}")):
         raise ValueError(f"需求编号已使用 {key}")
+    if git("check-ref-format", "--branch", args.base) != args.base:
+        raise ValueError("请使用实际基线分支名")
+    base_ref = f"refs/heads/{args.base}"
+    commit = git("merge-base", base_ref, "HEAD")
+    if args.check_base:
+        current = git("branch", "--show-current")
+        if current != branch or current == args.base:
+            raise ValueError(f"请先在独立需求分支 {branch} 上登记")
+        if git("status", "--porcelain"):
+            raise ValueError("工作区不干净，请先核对已有变更")
+        if git("rev-parse", "HEAD") != git("rev-parse", base_ref):
+            raise ValueError(f"当前提交与 {args.base} 不一致，请核对起点")
+        if args.base == "main" and commit != git("rev-parse", "refs/remotes/origin/main"):
+            raise ValueError("本地 main 与 origin/main 不一致，请先同步")
+    if args.preview:
+        print(branch)
+        return
     extra = {"small": [], "medium": ["design", "tasks"],
              "large": ["requirements", "design", "tasks"]}[args.size]
     titles = {"requirements": "需求", "design": "设计", "tasks": "任务和验证"}
@@ -68,6 +90,7 @@ def create(root, records, args):
         return (ASSETS / (name + ".md")).read_text(encoding="utf-8")
 
     entry = asset("entry").format(key=key, branch=branch, issue=issue, today=today,
+                                  base=args.base, commit=commit,
                                   title=args.title, owner=args.owner, kind=args.kind,
                                   modules=args.modules, details=links or asset("small").strip())
     files = {name + ".md": asset(name) for name in extra}
@@ -89,6 +112,10 @@ def main():
     new.add_argument("--modules", required=True)
     new.add_argument("--issue", type=int)
     new.add_argument("--branch")
+    new.add_argument("--base", default="main", help="本地基线分支，默认 main")
+    mode = new.add_mutually_exclusive_group()
+    mode.add_argument("--preview", action="store_true", help="只输出建议分支名，不写入文件")
+    mode.add_argument("--check-base", action="store_true", help="登记前核对需求分支、工作区和本地基线")
     new.add_argument("--kind", choices=["feat", "fix", "refactor", "docs", "test", "chore"], default="feat")
     new.add_argument("--size", choices=["small", "medium", "large"], default="small")
     commands.add_parser("list")

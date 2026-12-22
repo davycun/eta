@@ -84,6 +84,53 @@ class ChangeTest(unittest.TestCase):
         self.assertEqual(self.cli("list"), "")
         self.assertIn("已归档", self.create("again", "--issue", "42", fails=True))
 
+    def test_preview_and_checked_registration(self):
+        start = self.git("rev-parse", "HEAD")
+        self.git("update-ref", "refs/remotes/origin/main", start)
+        branch = self.create("retry", "--preview")
+        self.assertRegex(branch, r"^feat/[0-9]{8}-retry-[0-9a-f]{6}$")
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        args = ("--branch", branch, "--check-base")
+        self.assertIn("独立需求", self.create("retry", *args, fails=True))
+        self.git("switch", "-qc", branch)
+        other = self.root / "untouched"
+        other.write_text("local")
+        self.assertIn("工作区", self.create("retry", *args, fails=True))
+        self.assertEqual(other.read_text(), "local")
+        other.unlink()
+        self.create("retry", *args)
+        entry = Path(self.cli("current"))
+        self.assertEqual(entry.parent.name, branch.split("/")[1])
+        self.assertIn("- 基线分支：main", entry.read_text())
+        self.assertIn("- 基线提交：" + start, entry.read_text())
+        entry.write_text("\n".join(line for line in entry.read_text().splitlines()
+                                   if not line.startswith("- 基线")))
+        self.assertEqual(self.cli("current"), str(entry))
+
+    def test_stale_main_and_dependency(self):
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        (self.changes / "readme.md").write_text("next")
+        self.commit()
+        self.git("branch", "feat/parent")
+        args = ("--issue", "15")
+        branch = self.create("retry", *args, "--preview")
+        self.assertEqual(branch, "feat/15-retry")
+        self.git("switch", "-qc", branch)
+        args += ("--check-base",)
+        self.assertIn("origin/main", self.create("retry", *args, fails=True))
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.create("retry", *args, "--base", "feat/parent")
+        self.assertIn("- 基线分支：feat/parent", Path(self.cli("current")).read_text())
+
+    def test_wrong_start(self):
+        self.git("switch", "-qc", "fix/1-retry")
+        (self.changes / "readme.md").write_text("next")
+        self.commit()
+        err = self.create("retry", "--kind", "fix", "--issue", "1",
+                          "--check-base", fails=True)
+        self.assertIn("当前提交", err)
+        self.assertEqual(self.cli("list"), "")
+
     def test_invalid_inputs(self):
         for args in [("../bad",), ("retry", "--issue", "0"), ("retry", "--branch", "a b")]:
             self.create(*args, fails=True)

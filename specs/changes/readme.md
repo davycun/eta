@@ -6,8 +6,8 @@
 
 ## 创建需求
 
-1. 在目标仓库确认 GitHub Issue 和负责人。先查看现有记录，避免重复登记。优先使用已关联的 Issue 编号，无 Issue 时用本地日期、短名称和六位随机十六进制后缀生成编号，降低不同工作树的重名概率。已有本地需求后来获得 Issue 时只补上关联，保留原目录名。
-2. 从仓库根目录运行下面的命令。工具只使用 Python 标准库，不访问 GitHub，不切换分支，不自动提交。示例会写入新需求，按实际情况选择一条创建命令。
+1. 先区分新需求与接续。已有需求直接[恢复](#恢复和交接)。在目标仓库确认 GitHub Issue 和负责人。先查看现有记录，避免重复登记。优先使用已关联的 Issue 编号，无 Issue 时用本地日期、短名称和六位随机十六进制后缀生成编号，降低不同工作树的重名概率。已有本地需求后来获得 Issue 时只补上关联，保留原目录名。
+2. 从仓库根目录运行下面的命令。工具只使用 Python 标准库，不访问 GitHub，不切换分支，不自动提交。先查工作区与现有记录。
 
 ```sh
 eta_change() {
@@ -15,16 +15,38 @@ eta_change() {
     .agents/skills/eta-change-management/scripts/change.py "$@"
 }
 eta_change list
+git status --short --branch
+git worktree list
 ```
 
-| 场景 | 示例 |
-| --- | --- |
-| A 开发完整模块 | `eta_change create workflow --issue 123 --owner alice --modules workflow --title 工作流模块 --size large` |
-| B 维护模板权限 | `eta_change create template-permission --issue 124 --owner bob --modules template,authorize --title 模板权限 --size medium` |
-| A 同时修复另一个小问题 | `eta_change create upload-retry --kind fix --owner alice --modules file --title 上传重试` |
+3. 确认工作区干净后同步 main。若发现未提交或未跟踪文件，保留现场，另用干净工作树。main 已在其他工作树使用时先协调同步。不要自动 stash、提交、重置或强制切换。
 
-3. 有 Issue 时目录形如 `specs/changes/123-workflow/`，默认关联 `feat/123-workflow`。无 Issue 时形如 `20261222-upload-retry-8c4b21`。类型可选 feat、fix、refactor、docs、test、chore。已有专用分支时显式传 `--branch 分支全名`。请在对应需求的分支或工作树中创建并保存文件，避免无关变更混在一起。
-4. 填写新目录的 readme.md。small 默认单页，medium 增加 design.md 和 tasks.md，large 再加 requirements.md。需要时拆出数据库、权限或接口专题。每个入口保留开头的编号、Issue、状态、负责人、分支字段及全角冒号，编号与目录一致。不要把令牌、密码或客户数据写进记录。
+```sh
+git switch main && git pull --ff-only origin main &&
+git rev-parse HEAD origin/main
+```
+
+两行提交号应一致。若分叉、本地领先或同步失败，先核对原因。远端无法访问时由维护者确认是否使用本地基线并记录原因。
+
+4. 预览编号并从同步后的 main 创建分支，成功后再登记。以下以 Issue #123 为例，运行前替换示例参数。无 Issue 时去掉 `--issue 123`。预览只打印分支名，登记时传回同一名称，避免重新生成随机编号。
+
+```sh
+register_workflow_change() {
+  eta_change create workflow --issue 123 --owner alice --modules workflow \
+    --title 工作流模块 --size large "$@"
+}
+branch=$(register_workflow_change --preview) &&
+git switch -c "$branch" main &&
+register_workflow_change --branch "$branch" --check-base &&
+eta_change current
+```
+
+- 有 Issue 时目录形如 `specs/changes/123-workflow/`，默认关联 `feat/123-workflow`。无 Issue 时目录形如 `20261222-workflow-8c4b21`。类型可通过 `--kind` 选择 feat、fix、refactor、docs、test、chore。
+- 并行开发可用 `git worktree add -b "$branch" ../eta-workflow main` 替代切换分支，再进入新工作树登记。存在明确依赖时，将起点 main 换成已确认的本地依赖分支，预览和登记都传 `--base 分支名`，注明依赖与合并顺序。
+- `--check-base` 检查当前需求分支、工作区是否干净、HEAD 是否与本地基线分支一致。基线为 main 时还检查本地 origin/main 引用。脚本不会联网。检查失败时先核对，不会写入需求。
+- 已有专用分支需要补登记时，传 `--branch 分支全名`。若分支已经有开发提交，省略 `--check-base`，脚本将当前 HEAD 与基线的共同祖先写作参考起点。合并或变基可能使该值偏离原始起点，需核实后修正。
+
+5. 填写新目录的 readme.md。small 默认单页，medium 增加 design.md 和 tasks.md，large 再加 requirements.md。需要时拆出数据库、权限或接口专题。每个入口保留开头的编号、Issue、状态、负责人、分支、基线分支、基线提交字段及全角冒号，编号与目录一致。不要把令牌、密码或客户数据写进记录。
 
 ## 恢复和交接
 

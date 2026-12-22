@@ -6,6 +6,8 @@
 - 状态：draft
 - 负责人：{owner}
 - 分支：{branch}
+- 基线分支：{base}
+- 基线提交：{commit}
 - 模块：{modules}
 - 更新日期：{today}
 
