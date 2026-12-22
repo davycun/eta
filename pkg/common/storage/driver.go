@@ -42,7 +42,7 @@ var (
 	ErrInvalidConfig = errors.New("invalid storage configuration")
 	ErrInvalidKey    = errors.New("invalid storage object key")
 	ErrSizeMismatch  = errors.New("storage object size mismatch")
-	factories        = map[string]Factory{"local": localFactory, "s3": s3Factory}
+	factories        = map[string]Factory{"local": localFactory, "s3": remoteFactory(""), StorePlatformMinio: remoteFactory(StorePlatformMinio), StorePlatformAliYunOss: remoteFactory(StorePlatformAliYunOss)}
 	registryMu       sync.RWMutex
 )
 
@@ -82,7 +82,7 @@ func LegacyInstance(s Storage) (Instance, error) {
 	case StorePlatformLocal:
 		name = "local"
 	case StorePlatformMinio, StorePlatformAliYunOss:
-		name = "s3"
+		name = s.Platform
 	default:
 		return Instance{}, ErrInvalidConfig
 	}

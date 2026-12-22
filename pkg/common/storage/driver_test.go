@@ -81,6 +81,7 @@ func TestStorageS3Stream(t *testing.T) {
 		if r.URL.Path != "/bucket/base/docs/a.txt" {
 			t.Errorf("unexpected path %q", r.URL.Path)
 		}
+		w.Header().Set("Last-Modified", time.Now().UTC().Format(http.TimeFormat))
 		switch r.Method {
 		case http.MethodPut:
 			b, err := io.ReadAll(r.Body)
@@ -138,6 +139,8 @@ func TestStorageOSSPresign(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "test-bucket.oss-cn-hangzhou.example.test", u.Host)
 	require.Equal(t, "/base/a.txt", u.Path)
+	require.NotEmpty(t, u.Query().Get("x-oss-signature"))
+	require.Empty(t, u.Query().Get("X-Amz-Signature"))
 }
 
 func BenchmarkStorageLocalStream(b *testing.B) {

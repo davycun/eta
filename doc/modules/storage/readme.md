@@ -95,8 +95,14 @@ _, err = io.Copy(dst, body)
 return err
 ```
 
-仅有原配置时，实例编码为 default。切换默认存储时保留所有历史编码对应的空间。未知编码会报错。每个 APP 应独立分配存储空间。实例的 S3 凭据引用、第三方工厂和临时磁盘要求见[存储设计](../../../specs/file/storage.md)。
+仅有原配置时，实例编码为 default。切换默认存储时保留所有历史编码对应的空间。未知编码会报错。每个 APP 应独立分配存储空间。远端实例的凭据引用、第三方工厂和临时磁盘要求见[存储设计](../../../specs/file/storage.md)。
 
 ## 源码入口
 
 [storage/init.go](../../../pkg/module/storage/init.go) · [storage/controller.go](../../../pkg/module/storage/controller.go) · [storage/entity.go](../../../pkg/common/storage/entity.go)
+
+## 对象存储驱动
+
+MinIO 和 Silo 使用 `driver: "minio"`，由 minio-go/v7 访问。阿里云 OSS 使用 `driver: "aliyun_oss"`，由 alibabacloud-oss-go-sdk-v2 访问。旧配置的 s3 名称仅作兼容入口，通过 platform 选择原生 SDK。显式驱动名和 platform 必须一致。
+
+使用存储服务端点，另传 bucket 和 region。OSS 标准端点如 oss-cn-hangzhou.aliyuncs.com 默认使用 HTTPS，可推导区域，自定义端点请显式指定区域。应用使用 Driver 和 ReadPresigner 接口。旧的 AWS 专用 Go 导出项 S3Client 和 S3Presigner 已移除。

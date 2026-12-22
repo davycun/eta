@@ -115,3 +115,26 @@
 覆盖旧路由注册、单实例配置、公共目录、管理员权限、Local 预签名与代理前缀、HEAD 和 Range、流中断和大小不匹配、路径边界、实例解析、S3 模拟读写与签名。非可回绕的 S3 输入使用临时磁盘，详见[实现范围](storage.md#实现范围)。
 
 单独运行 setting 包时，既有 HTTP 测试初始化会加载本地配置并因服务配置检查失败而中断。新配置测试已放在 [Storage 调用方](../../pkg/module/storage/config_test.go) 隔离运行，移除了配置加载时打印完整内容的调试日志。未运行全仓集成测试，真实存储及数据库联调仍需独立环境。
+
+### 2026-12-22 · Silo 与阿里云 OSS 实测
+
+[可选联调测试](../../pkg/module/file/storage_live_test.go)使用现有 APP 测试库、Redis 和独立随机前缀 eta-live/。仅在明确启用时写入。每组环境变量以 MINIO_ 或 OSS_ 开头，包含 ENDPOINT、ACCESS_KEY、SECRET_KEY、BUCKET_NAME，可选 REGION。要求测试前缀支持上传、读取、查询元数据和删除。禁止提交 .env 或记录签名链接。
+
+```sh
+ETA_STORAGE_LIVE=yes uv run --no-project --no-cache --python "$(pyenv which python)" --no-python-downloads --env-file .local/.env go test ./pkg/module/file -run '^TestStorageLive$' -count=1
+```
+
+- Silo 通过上传、Stat、代理取流、Direct、Auto、删除与删除后不存在检查。
+- OSS 首次上传返回 NotImplemented。针对 aliyun_oss 将 SDK 请求校验和设为仅在协议要求时发送后，上传、Stat、代理和两种直连均通过。删除返回 AccessDenied，测试未全通过。等待测试前缀的删除授权后先清理本次对象，再复验。未验证签名过期和分片。
+- go test ./pkg/common/storage ./pkg/module/storage -count=1 两包通过。
+
+### 2026-12-22 · 原生 SDK 复验
+
+替换 AWS SDK 后，Silo 通过 minio-go 完成 File 上传、Stat、代理、签名直连、自动选址、删除及删除后检查。阿里云 OSS Go SDK V2 使用上一轮的测试对象验证 Stat、读取和预签名下载，删除仍返回 AccessDenied。未新增 OSS 对象，原生 SDK 对真实 OSS 的上传与清理仍需授权后复验。此前的 AWS 校验和兼容配置已随旧驱动移除。
+
+### 2026-12-22 · File 接口文档验收
+
+- [接口参考](../../doc/modules/file/api.md)按 AGENTS.md 第 6 章覆盖五个上传操作及 GET、HEAD 代理取流。已同步 OpenAPI 3.0.3、模块索引、上传指南与 eta-file Skill。
+- `go test ./pkg/module/file -run 'Test(FileMigration|DirectUploadHTTP|DirectMultipartHTTP|Content|AppIsolation|UnavailableRedis|UploadPermission|DriveUploadHTTP|ContractAttachmentAccess)$' -count=1` 通过。覆盖登录拒绝、任务隔离、分片合并、内容读取、业务授权和跨 APP 场景。
+- `./openapi/build.sh` 与 `./openapi/build.sh --check` 通过。全量 36 项操作，File 专用接口的 12 个请求和响应示例通过 Schema 校验。curl 片段通过 bash -n，文档和临时安装的 Codex、Claude Code Skill 链接及锚点检查通过。
+- 未对公网执行 curl。HEAD 范围请求、416 及所有存储故障的 HTTP 映射尚未逐项实测。

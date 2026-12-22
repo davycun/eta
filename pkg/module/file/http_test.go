@@ -229,7 +229,7 @@ func TestSigningModes(t *testing.T) {
 		require.NoError(t, e)
 		require.Equal(t, file.Direct, a.Mode)
 		u, e := url.Parse(a.URL)
-		require.True(t, e == nil && u.Query().Get("X-Amz-Expires") == "42" && u.Query().Get("X-Amz-Signature") != "")
+		require.True(t, e == nil && u.Query().Get("x-oss-expires") == "42" && u.Query().Get("x-oss-signature") != "")
 	}
 	a, err := file.IssueAccessURL(c, id, file.Preview, file.Proxy)
 	require.NoError(t, err)

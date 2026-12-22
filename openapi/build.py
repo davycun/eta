@@ -8,6 +8,7 @@ from pathlib import Path
 from openapi_spec_validator import validate
 
 import drive
+import file_api
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--check", action="store_true", help="validate without writing files")
@@ -205,7 +206,12 @@ outputs[API/'readme.md'] = """# 通用 API 参考
 示例基于默认关系库实现，实际返回字段可因实体、权限和回调变化。字典十项操作已用 PostgreSQL 测试，动态表须在目标 APP 验证。
 """
 drive.register(paths, schemas)
-outputs[ROOT/'openapi/openapi.json'] = dump(dict(openapi='3.0.3',info=dict(title='Eta · 字典、动态数据与 Drive',version='0.1.0'),paths=paths,security=[dict(Eta=[])],components=dict(schemas=schemas,securitySchemes=dict(Eta={'type':'apiKey','in':'header','name':'Authorization'}))))+'\n'
+security_schemes = dict(Eta={"type": "apiKey", "in": "header", "name": "Authorization"})
+file_api.register(paths, schemas, security_schemes)
+outputs[ROOT/'openapi/openapi.json'] = dump(dict(
+    openapi='3.0.3', info=dict(title='Eta · 字典、动态数据、Drive 与 File', version='0.1.0'),
+    paths=paths, security=[dict(Eta=[])], components=dict(schemas=schemas, securitySchemes=security_schemes)
+))+'\n'
 for p in API.rglob('*.md'):
     outputs.setdefault(p,p.read_text())
 for p,body in list(outputs.items()):
@@ -235,4 +241,4 @@ for p,body in outputs.items():
     elif not p.exists() or p.read_text() != body:
         p.parent.mkdir(exist_ok=True,parents=True)
         p.write_text(body)
-print(f'Validated {len(paths)} OpenAPI operations and {len(outputs)-1} Markdown files.')
+print(f'Validated {sum(len(item) for item in paths.values())} OpenAPI operations and {len(outputs)-1} Markdown files.')
