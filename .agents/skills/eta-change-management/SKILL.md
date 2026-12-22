@@ -17,6 +17,13 @@ uv run --no-project --python "$(pyenv which python)" --no-python-downloads .agen
 
 只读匹配目录的 readme.md，按需查任务和设计。分支与目标冲突、无匹配、匹配多项或 detached HEAD 时用 list 查看候选。核对工作区，不能唯一确定时先询问，不按姓名、修改时间或全局计划猜测。不要自行切分支。
 
+## 新需求起点
+
+1. 确认用户要新开需求，查已有记录、Issue 和工作树。已有分支与需求时直接接续。运行 `git status --short --branch` 和 `git worktree list`。有未提交或未跟踪内容时保留现场，不自动 stash、提交、丢弃或带到新分支。
+2. 在干净工作树中执行 `git switch main`，再执行 `git pull --ff-only origin main`。确认 HEAD 与最新 origin/main 一致。若 main 被其他工作树占用，协调在该工作树同步，再从已核实的 main 创建独立 worktree。不要强制切换他人分支。
+3. 分叉、仅本地领先、网络失败或基线不明确时停止创建，说明差异并核对处理方式。允许重试同一远端，无法核实最新提交时由维护者决定是否沿用本地版本。已确认依赖其他需求时从指定分支起步，传 `--base` 并记录依赖和合并顺序。
+4. 按[命令示例](../../../specs/changes/readme.md#创建需求)确定编号，用 `create --preview` 预览分支名。先创建独立分支，确认成功后用同一名称和 `--check-base` 登记，最后用 `current` 复核。检查只读本地引用，不能替代远端同步。
+
 ## 创建和交接
 
 - 先查现有需求和已知 Issue。沿用已确认的仓库 Issue 编号，缺失时用脚本本地生成。已有记录后补 Issue 时只补关联，保留路径与分支。不得擅自新建远端 Issue。
