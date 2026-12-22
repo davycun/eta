@@ -19,7 +19,7 @@
 
 ## 调用约定
 
-- BaseUrl 是 `/template` 或 `/data/{code}`，前接部署的 API 基址。路径占位符替换成 URL 编码后的值。没有必需查询参数。使用 POST、JSON 和[登录](../../api/authentication.md)返回的原始 Authorization。管理模板与读写记录分别核对权限和可见范围。默认菜单鉴权忽略列表含 /template/.*，部署方需[单独限制管理接口](development.md#权限与数据归属)。
+- BaseUrl 是 `/template` 或 `/data/{code}`，前接部署的 API 基址。路径占位符替换成 URL 编码后的值。没有必需查询参数。使用 POST、JSON 和[登录](../../api/authentication.md)返回的原始 Authorization。管理模板与读写记录分别核对权限和可见范围。默认菜单鉴权忽略列表含 `/template/.*`，仍需登录。创建和查询定义没有内置的管理员专属要求。参见[权限与数据归属](development.md#权限与数据归属)。
 - **模板 id** 指向 t_template 的定义，**code** 选择动态表，**记录 id** 定位某次巡检。三者都是字符串。updated_at 是该行最新的毫秒版本号。模板与业务行各有自己的版本。
 - 同时检查 HTTP、[响应](../../api/response.md)的 success 和 result。以下响应只保留相关字段，用示意 ID 和时间。curl 使用不带尾斜杠的 ETA_BASE_URL、当前登录的 ETA_AUTHORIZATION。
 
@@ -72,7 +72,7 @@ eta_post() {
 eta_post /template/query '{"filters":[{"column":"code","operator":"=","value":"inspection"}],"columns":["id","code","namespace","status","table"],"page_size":2,"auto_count":true}'
 ```
 
-仅当管理员确认缺表且获准建表时执行一次。已有表则跳过。每次创建一个定义方便失败时核对。
+调用者确认缺表且获准建表后执行一次。已有表则跳过。每次创建一个定义方便失败时核对。
 
 ```sh
 eta_post /template/create '{"data":[{"namespace":"demo","code":"inspection","title":"设备巡检","status":"ready","table":{"fields":[{"name":"device_name","title":"设备名称","type":"string","comment":"设备显示名称","binding_tag":"required"},{"name":"outcome","title":"巡检结果","type":"string","comment":"巡检结果编码"}]}}]}'
@@ -126,4 +126,4 @@ eta_post /data/inspection/query '{"filters":[{"column":"outcome","operator":"=",
 
 [通用错误](../../api/error.md) · [结构变更](development.md#变更已有表)。/template_history 使用受限方法注册分支，目前不作为可用的历史查询契约，原因见[注册限制](../../api/readme.md)。
 
-[本地 HTTP 验证](../../../pkg/module/template/data/documented_test.go)覆盖模板创建、精确查询、动态表十项操作和无登录请求。模板结构更新、禁用、删除及高级数据库特性按源码说明，需在目标环境单独验收。
+[本地 HTTP 验证](../../../pkg/module/template/data/documented_test.go)覆盖模板创建、精确查询、动态表十项操作和无登录请求。其中 TestTemplateMemberAccess 使用非管理员成员创建模板、读取字段、批量写入并查回两条记录，另验证未登录创建返回 401 且未建表。模板结构更新、禁用、删除及高级数据库特性按源码说明，需在目标环境单独验收。

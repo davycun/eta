@@ -5,12 +5,15 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/davycun/eta/pkg/common/dorm"
 	"github.com/davycun/eta/pkg/common/global"
 	"github.com/davycun/eta/pkg/common/http_tes"
 	"github.com/davycun/eta/pkg/module/app"
 	"github.com/davycun/eta/pkg/module/template"
+	"github.com/davycun/eta/pkg/module/user"
+	"github.com/davycun/eta/pkg/module/user/user2app"
 	"github.com/stretchr/testify/require"
 	"gorm.io/gorm"
 )
@@ -19,13 +22,19 @@ type templateBody = map[string]any
 
 func templateHTTP(t *testing.T) (*gorm.DB, func(string, templateBody) templateBody) {
 	t.Helper()
-	type M = templateBody
+
 	ap, err := app.LoadDefaultApp(global.GetLocalGorm())
 	require.NoError(t, err)
 	db, err := global.LoadGormSetAppId(ap.ID, ap.GetDatabase())
 	require.NoError(t, err)
-	headers := map[string]string{"Authorization": http_tes.LoginToken, "Content-Type": "application/json"}
-	post := func(route string, body M) M {
+	return db, templatePost(t, http_tes.LoginToken)
+}
+
+func templatePost(t *testing.T, token string) func(string, templateBody) templateBody {
+	t.Helper()
+	type M = templateBody
+	headers := map[string]string{"Authorization": token, "Content-Type": "application/json"}
+	return func(route string, body M) M {
 		t.Helper()
 		w := http_tes.PerformRequest("POST", route, headers, body)
 		var r struct {
@@ -38,7 +47,7 @@ func templateHTTP(t *testing.T) (*gorm.DB, func(string, templateBody) templateBo
 		require.True(t, r.Success, route)
 		return r.Result
 	}
-	return db, post
+
 }
 
 func reserveTestTable(t *testing.T, db *gorm.DB, code string) {
@@ -47,7 +56,7 @@ func reserveTestTable(t *testing.T, db *gorm.DB, code string) {
 	var count int64
 	require.NoError(t, db.Model(&template.Template{}).Where("code = ?", code).Count(&count).Error)
 	require.Zero(t, count)
-	require.False(t, db.Migrator().HasTable(table))
+	require.False(t, db.Migrator().HasTable(dorm.GetDbSchema(db)+"."+table))
 	// Remove only this test's random table and metadata. Template deletion would rename it.
 	t.Cleanup(func() {
 		var rows []template.Template
@@ -153,4 +162,62 @@ func TestTemplateCodeRouting(t *testing.T) {
 		require.Len(t, result["items"], 1)
 		check(result["items"].([]any)[0].(M)["result"].(M))
 	}
+}
+
+// TestTemplateMemberAccess documents the default test APP without extra role grants.
+func TestTemplateMemberAccess(t *testing.T) {
+	type M = templateBody
+	db, _ := templateHTTP(t)
+	local := global.GetLocalGorm()
+	member := user.NewTestData()
+	member.Password = ""
+	require.NoError(t, local.Create(&member).Error)
+	t.Cleanup(func() {
+		user.DelUserCache(member.ID)
+		require.NoError(t, local.Delete(&member).Error)
+	})
+	appID := dorm.GetAppId(db)
+	require.NotEmpty(t, appID)
+	link := user2app.User2App{}
+	link.FromId, link.ToId = member.ID, appID
+	require.NoError(t, local.Create(&link).Error)
+	t.Cleanup(func() { require.NoError(t, local.Delete(&link).Error) })
+	require.False(t, user2app.UserIsManagerForApp(member.ID, appID))
+	token := rand.Text()
+	require.NoError(t, user.StoreToken(user.TokenInfo{
+		UserId: member.ID, AppId: appID, Token: token, ExpiredAt: time.Now().Add(time.Minute),
+	}))
+	t.Cleanup(func() { require.NoError(t, user.DelUserToken(token)) })
+	post := templatePost(t, token)
+
+	code := "member_" + strings.ToLower(rand.Text())
+	reserveTestTable(t, db, code)
+	fields := []M{{"name": "device_name", "title": "设备名称", "type": "string", "comment": "设备名称"}}
+	body := M{"data": []M{{"namespace": "demo", "title": "设备清单", "code": code, "status": "ready", "table": M{"fields": fields}}}}
+	query := M{"filters": []M{{"column": "code", "operator": "=", "value": code}}, "columns": []string{"code", "table"}}
+
+	w := http_tes.PerformRequest("POST", "/template/create", nil, body)
+	require.Equal(t, 401, w.Code)
+	require.False(t, db.Migrator().HasTable(dorm.GetDbSchema(db)+".d_"+code))
+	require.Empty(t, post("/template/query", query)["data"])
+
+	require.EqualValues(t, 1, post("/template/create", body)["rows_affected"])
+	require.True(t, db.Migrator().HasTable(dorm.GetDbSchema(db)+".d_"+code))
+	defs := post("/template/query", query)["data"].([]any)
+	require.Len(t, defs, 1)
+	def := defs[0].(M)
+	require.Equal(t, code, def["code"])
+	columns := def["table"].(M)["fields"].([]any)
+	require.Len(t, columns, 1)
+	require.Equal(t, "device_name", columns[0].(M)["name"])
+
+	path := "/data/" + code + "/"
+	rows := []M{{"device_name": "一号泵"}, {"device_name": "二号泵"}}
+	require.EqualValues(t, 2, post(path+"create", M{"data": rows})["rows_affected"])
+	got := post(path+"query", M{"columns": []string{"device_name"}})["data"].([]any)
+	var names []string
+	for _, row := range got {
+		names = append(names, row.(M)["device_name"].(string))
+	}
+	require.ElementsMatch(t, []string{"一号泵", "二号泵"}, names)
 }
