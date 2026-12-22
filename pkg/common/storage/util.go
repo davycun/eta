@@ -1,24 +1,18 @@
 package storage
 
 import (
-	"context"
 	"errors"
 	"fmt"
-	"net/url"
-	"strconv"
-	"strings"
-	"time"
-
-	"github.com/aws/aws-sdk-go-v2/aws"
-	"github.com/aws/aws-sdk-go-v2/config"
-	"github.com/aws/aws-sdk-go-v2/credentials"
-	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/davycun/eta/pkg/common/logger"
 	"github.com/davycun/eta/pkg/common/utils"
 	"github.com/dromara/dongle"
 	"github.com/duke-git/lancet/v2/convertor"
 	"github.com/gin-gonic/gin"
 	"github.com/speps/go-hashids/v2"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
 )
 
 var (
@@ -45,36 +39,6 @@ func NewObjectKey(fileName, rootFolder string, appendTime bool) (objKey, filePat
 	objKey = strings.Join(st, SEP)
 	filePath = strings.Join(st[1:], SEP) // 表名后（不含表名）的路径
 	return
-}
-
-func S3Client(platform string, accessKey, secretKey, endpoint string, region string, https bool) (*s3.Client, error) {
-	var (
-		endpointResolver = aws.EndpointResolverWithOptionsFunc(func(service, region string, options ...interface{}) (aws.Endpoint, error) {
-			return aws.Endpoint{URL: endpoint}, nil
-		})
-		pathStyle = true
-	)
-	switch platform {
-	case "aliyun_oss":
-		pathStyle = false
-	}
-
-	cfg, err := config.LoadDefaultConfig(
-		context.TODO(),
-		config.WithRegion(region),
-		config.WithCredentialsProvider(credentials.NewStaticCredentialsProvider(accessKey, secretKey, "")),
-		config.WithEndpointResolverWithOptions(endpointResolver),
-	)
-	if err != nil {
-		return nil, err
-	}
-
-	s3Client := s3.NewFromConfig(cfg, func(o *s3.Options) {
-		o.UsePathStyle = pathStyle
-		o.EndpointOptions.DisableHTTPS = !https
-	})
-
-	return s3Client, nil
 }
 
 func buildLocalPreSignedParam(host, objKey string, lifetimeSecs int64, appId string, userId string) url.Values {

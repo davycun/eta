@@ -5,6 +5,8 @@ description: 在前端项目接入 Eta Drive 我的文件、团队目录、与�
 
 # Eta Drive
 
+先读[分步指南](references/readme.md)，按场景查阅[15 项接口契约](references/api.md)及[Go 业务绑定边界](references/development.md)。
+
 复用前端项目的 Eta 客户端和登录态。缺少配置时确认 API 基址和 APP。除上传字节外均使用 POST JSON，Authorization 原样使用当前用户登录返回的 authorization，检查 HTTP 和 success 后解包 result。不要将开发凭据写进前端。只在获授权的环境执行实际写入。
 
 1. 打开个人视图时调用 `api("/drive/query", {view:"personal"})`。首次调用会创建个人根目录，使用返回的 parent_id 新建子目录。另有 team 和 shared 两个视图。共享项可能没有可见父路径。

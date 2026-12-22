@@ -4,6 +4,8 @@
 
 模块首页说明使用场景与调用方式。遇到标准实体操作时，结合模块字段和通用接口参考阅读。
 
+编写或更新模块文档请遵循[模块文档规范](../../AGENTS.md#621-模块文档样板)。统一参考 File 的[分步指南](file/readme.md)、[接口参考](file/api.md)、[前端示例](file/examples.md)和 [Go 集成](file/development.md)。
+
 | 模块 | 使用场景 | 专题 |
 | --- | --- | --- |
 | [登录与会话](login/readme.md) | 账号登录、续期、退出 | — |
@@ -23,8 +25,8 @@
 | [组合事务](integration/readme.md) | 多实体请求与顺序执行 | — |
 | [操作日志](optlog/readme.md) | 按请求或操作者查日志 | — |
 | [任务记录与导入导出边界](task/readme.md) | 任务字段与尚未实现的默认处理器 | — |
-| [Drive 目录与共享](drive/readme.md) | 个人与团队目录、搜索、移动、共享、上传续传、限时访问、复制和删除 | [示例](drive/examples.md) · [接口参考](drive/api.md) · [后端集成](drive/development.md) |
-| [File 物理文件服务](file/readme.md) | 普通上传、分片续传、业务附件与限时读取 | [示例](file/examples.md) · [接口参考](file/api.md) · [后端集成](file/development.md) |
+| [Drive 目录与共享](drive/readme.md) | 个人与团队目录、搜索、移动、共享、上传续传、限时访问、复制和删除 | [示例](drive/examples.md) · [15 个接口与 curl 示例](drive/api.md) · [后端集成](drive/development.md) |
+| [File 物理文件服务](file/readme.md) | 直接上传、分片上传、断点续传分步指南与附件读取 | [示例](file/examples.md) · [七个接口与 curl 示例](file/api.md) · [后端集成](file/development.md) |
 | [文件与对象存储](storage/readme.md) | 预签名、上传、下载和对象列表 | — |
 | [业务短信与发送记录](sms/readme.md) | 发送业务验证码与查询任务 | — |
 | [变更订阅与推送记录](subscribe/readme.md) | 注册服务端回调和核对投递 | — |

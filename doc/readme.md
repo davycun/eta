@@ -8,7 +8,7 @@ Eta 是基于 Gin 与 GORM 的 Go Web 应用框架。它把用户、应用和权
 
 [通用接口总览](api/readme.md) · [Filters](api/filters/readme.md) · [实体公共字段](api/base-entity.md) · [OpenAPI](../openapi/readme.md) · [AI 开发入口](ai/readme.md)
 
-普通实体按[字典样板](modules/dict/readme.md)查看字段和开放操作，使用[动态表](modules/template/dynamic-api.md)时换成实际 code。专用契约见 [Drive](modules/drive/api.md) 和 [File](modules/file/api.md)。
+普通实体可参考[字典模块](modules/dict/readme.md)查看字段和开放操作，使用[动态表](modules/template/dynamic-api.md)时换成实际 code。专用契约见 [Drive](modules/drive/api.md) 和 [File](modules/file/api.md)。编写模块文档统一遵循[模块文档规范](../AGENTS.md#621-模块文档样板)，以 [File](modules/file/readme.md) 为样板。
 
 ## 从一个任务开始
 
@@ -74,8 +74,8 @@ Eta 是基于 Gin 与 GORM 的 Go Web 应用框架。它把用户、应用和权
 
 | 文档 | 适用场景 |
 | --- | --- |
-| [Drive 目录与共享](modules/drive/readme.md) | 个人与团队目录、搜索、移动、共享、上传续传、限时访问、复制和删除 |
-| [File 物理文件服务](modules/file/readme.md) | 普通上传、分片续传、业务附件与限时读取 |
+| [Drive 目录与共享](modules/drive/readme.md) | 从个人目录到附件绑定 · [15 项专用接口](modules/drive/api.md) |
+| [File 物理文件服务](modules/file/readme.md) | 直接上传、分片续传与[七个专用接口](modules/file/api.md) |
 | [文件与对象存储](modules/storage/readme.md) | 预签名、上传、下载和对象列表 |
 | [业务短信与发送记录](modules/sms/readme.md) | 发送业务验证码与查询任务 |
 | [变更订阅与推送记录](modules/subscribe/readme.md) | 注册服务端回调和核对投递 |

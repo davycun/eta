@@ -5,19 +5,17 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/davycun/eta/pkg/common/ctx"
+	"github.com/davycun/eta/pkg/common/dorm/ctype"
+	"github.com/davycun/eta/pkg/common/utils"
+	"github.com/duke-git/lancet/v2/slice"
 	"io"
 	"io/fs"
 	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
-
-	"github.com/aws/aws-sdk-go-v2/service/s3"
-	"github.com/aws/aws-sdk-go-v2/service/s3/types"
-	"github.com/davycun/eta/pkg/common/ctx"
-	"github.com/davycun/eta/pkg/common/dorm/ctype"
-	"github.com/davycun/eta/pkg/common/utils"
-	"github.com/duke-git/lancet/v2/slice"
+	"time"
 )
 
 type StoreSvc struct {
@@ -49,11 +47,7 @@ func (s *StoreSvc) PreSignedUrl(preSignedType string, param *PreSignedParam, res
 		contentType = param.Headers["Content-Type"]
 		storage     = s.storage
 		platform    = storage.Platform
-		accessKey   = storage.AccessKey
-		secretKey   = storage.SecretKey
 		endpoint    = storage.Endpoint
-		region      = storage.Region
-		bucket      = storage.Bucket
 		https       = storage.Https
 		forwardPath = storage.ForwardPath
 		rootFolder  = strings.TrimPrefix(storage.RootFolder, SEP)
@@ -69,16 +63,15 @@ func (s *StoreSvc) PreSignedUrl(preSignedType string, param *PreSignedParam, res
 			endpoint = fmt.Sprintf("%s%s", endpoint, forwardPath)
 		}
 	}
-	var presigner S3Presigner
-	if platform != "local" {
-		s3client, err := S3Client(platform, accessKey, secretKey, endpoint, region, https)
+	var presigner remote
+	if platform != StorePlatformLocal {
+		storage.Endpoint = endpoint
+		var err error
+		presigner, err = newRemote(storage)
 		if err != nil {
 			return err
 		}
-		presignClient := s3.NewPresignClient(s3client)
-		presigner = S3Presigner{PresignClient: presignClient}
 	}
-
 	switch preSignedType {
 	case Download: // 下载
 		if platform == "local" {
@@ -101,11 +94,11 @@ func (s *StoreSvc) PreSignedUrl(preSignedType string, param *PreSignedParam, res
 
 		objKey, _ := NewObjectKey(fileName, rootFolder, false)
 		result.FilePath = objKey
-		presignedGetRequest, _err := presigner.GetObject(bucket, objKey, param.Expires)
-		if _err != nil {
-			return _err
+		signed, err := presigner.sign(s.requestContext(), objKey, time.Duration(param.Expires)*time.Second, false, contentType)
+		if err != nil {
+			return err
 		}
-		result.PreSignedUrl = presignedGetRequest.URL
+		result.PreSignedUrl = signed
 
 	case Upload: // 上传
 		if platform == "local" {
@@ -127,11 +120,11 @@ func (s *StoreSvc) PreSignedUrl(preSignedType string, param *PreSignedParam, res
 		}
 		objKey, _ := NewObjectKey(fileName, rootFolder, !param.DisableAppendTime)
 		result.FilePath = objKey
-		presignedPutRequest, _err := presigner.PutObject(bucket, objKey, param.Expires, contentType)
-		if _err != nil {
-			return _err
+		signed, err := presigner.sign(s.requestContext(), objKey, time.Duration(param.Expires)*time.Second, true, contentType)
+		if err != nil {
+			return err
 		}
-		result.PreSignedUrl = presignedPutRequest.URL
+		result.PreSignedUrl = signed
 	}
 	if forwardPath != "" {
 		u, _err := url.Parse(result.PreSignedUrl)
@@ -197,18 +190,8 @@ func (s *StoreSvc) ListObjects(prefix string) (*[]ListObjectsResult, error) {
 	if s.c == nil || !s.c.GetContextIsManager() {
 		return &result, errors.New("只有管理员才能列举文件")
 	}
-	var (
-		storage    = s.storage
-		platform   = storage.Platform
-		accessKey  = storage.AccessKey
-		secretKey  = storage.SecretKey
-		endpoint   = storage.Endpoint
-		region     = storage.Region
-		bucket     = storage.Bucket
-		https      = storage.Https
-		rootFolder = storage.RootFolder
-		delimiter  = SEP
-	)
+	rootFolder := s.storage.RootFolder
+	platform := s.storage.Platform
 	switch platform {
 	case StorePlatformLocal:
 		root, err := os.OpenRoot(rootFolder)
@@ -249,42 +232,16 @@ func (s *StoreSvc) ListObjects(prefix string) (*[]ListObjectsResult, error) {
 
 		return &result, nil
 	case StorePlatformMinio, StorePlatformAliYunOss:
-		rootFolder = strings.TrimPrefix(rootFolder, SEP)
-		s3client, err1 := S3Client(platform, accessKey, secretKey, endpoint, region, https)
-		if err1 != nil {
-			return &result, err1
+		client, err := newRemote(s.storage)
+		if err != nil {
+			return nil, err
 		}
-		prefix = filepath.Join(rootFolder, prefix) + SEP
-		input := &s3.ListObjectsV2Input{
-			Bucket:            &bucket,
-			ContinuationToken: nil,
-			Delimiter:         &delimiter,
-			Prefix:            &prefix,
-			RequestPayer:      "",
-			StartAfter:        nil,
+		prefix = strings.Trim(filepath.Join(strings.Trim(rootFolder, SEP), prefix), SEP)
+		if prefix != "" {
+			prefix += SEP
 		}
-		for {
-			resp, err2 := s3client.ListObjectsV2(s.requestContext(), input)
-			if err2 != nil {
-				return &result, err2
-			}
-			result = append(result, slice.Map(resp.CommonPrefixes, func(index int, item types.CommonPrefix) ListObjectsResult {
-				n := strings.TrimSuffix(strings.TrimPrefix(*item.Prefix, prefix), SEP)
-				return ListObjectsResult{Name: n, IsDir: true}
-			})...)
-
-			result = append(result, slice.Map(resp.Contents, func(index int, item types.Object) ListObjectsResult {
-				n := strings.TrimPrefix(*item.Key, prefix)
-				return ListObjectsResult{Name: n, IsDir: false, Size: ctype.NewIntPrt(*item.Size), LastModified: ctype.NewLocalTimePrt(*item.LastModified)}
-			})...)
-
-			if resp.IsTruncated == nil || !*resp.IsTruncated {
-				break
-			}
-			input.ContinuationToken = resp.NextContinuationToken
-		}
-
-		return &result, nil
+		result, err = client.list(s.requestContext(), prefix)
+		return &result, err
 	default:
 		return &result, errors.New("unknown platform")
 	}
@@ -299,18 +256,7 @@ func (s *StoreSvc) DeleteObjects(param *DeleteObjectsParam) (*[]DeleteObjectsRes
 	if param == nil {
 		return &result, nil
 	}
-	var (
-		storage    = s.storage
-		platform   = storage.Platform
-		accessKey  = storage.AccessKey
-		secretKey  = storage.SecretKey
-		endpoint   = storage.Endpoint
-		region     = storage.Region
-		bucket     = storage.Bucket
-		https      = storage.Https
-		rootFolder = strings.TrimPrefix(storage.RootFolder, SEP)
-	)
-
+	platform := s.storage.Platform
 	switch platform {
 	case StorePlatformLocal:
 		var errs []error
@@ -325,38 +271,24 @@ func (s *StoreSvc) DeleteObjects(param *DeleteObjectsParam) (*[]DeleteObjectsRes
 		}
 		return &result, errors.Join(errs...)
 	case "minio", "aliyun_oss":
-		s3client, err1 := S3Client(platform, accessKey, secretKey, endpoint, region, https)
-		if err1 != nil {
-			return &result, err1
+		instance, err := LegacyInstance(s.storage)
+		if err != nil {
+			return nil, err
 		}
-		prefix := rootFolder + SEP
-		input := &s3.DeleteObjectsInput{
-			Bucket: &bucket,
-			Delete: &types.Delete{
-				Objects: slice.Map(param.Keys, func(index int, item string) types.ObjectIdentifier {
-					objKey, _ := NewObjectKey(item, rootFolder, false)
-					return types.ObjectIdentifier{Key: &objKey}
-				})},
-			BypassGovernanceRetention: nil,
-			ChecksumAlgorithm:         "",
-			ExpectedBucketOwner:       nil,
-			MFA:                       nil,
-			RequestPayer:              "",
+		driver, err := instance.NewDriver()
+		if err != nil {
+			return nil, err
 		}
-		resp, err2 := s3client.DeleteObjects(s.requestContext(), input)
-		if err2 != nil {
-			return &result, err2
+		var errs []error
+		for _, item := range param.Keys {
+			key := strings.TrimPrefix(item, SEP)
+			e := driver.Delete(s.requestContext(), key)
+			if e != nil {
+				errs = append(errs, e)
+			}
+			result = append(result, DeleteObjectsResult{Key: key, Deleted: e == nil})
 		}
-		for _, obj := range resp.Deleted {
-			result = append(result, DeleteObjectsResult{Key: strings.TrimPrefix(*obj.Key, prefix), Deleted: true})
-		}
-		if len(resp.Errors) > 0 {
-			return &result, errors.New(fmt.Sprintf("%s", strings.Join(slice.Map(resp.Errors, func(index int, item types.Error) string {
-				return *item.Message
-			}), "\n")))
-		}
-
-		return &result, nil
+		return &result, errors.Join(errs...)
 	default:
 		return &result, errors.New("unknown platform")
 	}

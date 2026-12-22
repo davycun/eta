@@ -77,3 +77,10 @@
 - [复制](../../pkg/module/drive/copy_test.go)、[删除](../../pkg/module/drive/delete_test.go)和 [HTTP](../../pkg/module/drive/routes_test.go) 验证同名编号、目标权限继承、根目录保护、显式递归、子项拒绝整批回滚、版本冲突、清除直接授权和管理员审计。
 - [模拟合同](../../pkg/module/file/contract_test.go)使用两名临时普通用户。合同授权及关联在测试内模拟，Drive HTTP、签发函数和代理取流使用实际实现。两种引用均验证预览和下载、反向撤权、伪造附件及拒绝时不签发。删除后原 drive_id 无法重新签发，之前签发的有效链接、独立副本及直接引用 file_id 的合同仍可读取。
 - `go test -p 1 ./pkg/module/drive ./pkg/module/file ./pkg/module/setting ./pkg/module/authorize/auth -count=1` 四包通过。OpenAPI 构建及 --check 通过，共 29 项操作。未开发前端演示，未新增生产合同路由。跨 APP HTTP、外部存储及上传失败审计仍待验证。
+
+### 2026-12-22 · Drive 文档与接口契约验收
+
+- 对照 [File 样板](../../doc/modules/file/readme.md)维护[分步指南](../../doc/modules/drive/readme.md)、[15 项接口参考](../../doc/modules/drive/api.md)、[前端示例](../../doc/modules/drive/examples.md)和 [Go 集成](../../doc/modules/drive/development.md)。同步模块导航和 eta-drive Skill。
+- 首轮回归中 TestSigningModes 仍断言 AWS 签名参数。按当前 OSS 原生 SDK 改为校验 x-oss-expires 和 x-oss-signature。重跑 `go test -p 1 ./pkg/module/drive ./pkg/module/file ./pkg/module/setting ./pkg/module/authorize/auth -count=1` 四包通过。
+- `./openapi/build.sh` 和 `./openapi/build.sh --check` 均通过。核对 Drive 路由集合、文档与契约一致，31 个接口 JSON 样例通过 Schema 校验。curl 片段通过 bash -n。临时目录安装 Codex 和 Claude Code 版 Skill，检查相对链接和锚点。
+- 11 个 JavaScript 片段语法检查通过，使用 Node 模拟请求验证普通上传、秒传及中断后仅补缺片。未进行真实浏览器端到端测试，未对公网运行写入类 curl。完整跨 APP HTTP 与异常注入仍待验证。

@@ -2,7 +2,7 @@
 
 [通用 API 参考](../doc/api/readme.md) · [OpenAPI 3.0.3 JSON](openapi.json) · [运行时发现需求](../specs/api-discovery/readme.md)
 
-当前静态文件覆盖 /dict 和 /data/{code} 各十项通用操作。可将 JSON 导入接口工具，按部署设置服务根地址和 Authorization。动态表请求示例仅示意字典形状，必须按当前 APP 的模板替换。import、export 为预留入口。另收录 [Drive 上传、受控访问、复制和删除](../doc/modules/drive/api.md) 九项专用操作，来源为 [drive.py](drive.py)。目录维护和 File 接口仍查阅模块文档。
+当前静态文件覆盖 /dict 和 /data/{code} 各十项通用操作。可将 JSON 导入接口工具，按部署设置服务根地址和 Authorization。动态表请求示例仅示意字典形状，必须按当前 APP 的模板替换。import、export 为预留入口。另收录 [Drive](../doc/modules/drive/api.md) 全部 15 项专用操作，来源为 [drive.py](drive.py)。[File](../doc/modules/file/api.md) 由 [file_api.py](file_api.py) 维护五个上传操作和 GET、HEAD 两个内容操作。上传使用 Authorization，代理内容使用查询参数 token。
 
 ## Python 与依赖
 

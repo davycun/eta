@@ -6,7 +6,7 @@
 
 **2026-12-21 · Drive 已接入复制、删除并验证合同授权**
 
-[Storage 基础层](file/tasks.md#存储基础层)已实现。两个 Storage 包的回归和竞态测试通过，见[验证记录](file/tasks.md#验证记录)。真实 MinIO、OSS、数据库配置刷新和完整 HTTP 链路尚未联调。
+[Storage 基础层](file/tasks.md#存储基础层)已实现。两个 Storage 包的回归和竞态测试通过，见[验证记录](file/tasks.md#验证记录)。2026-12-22 已切换 MinIO 和 OSS 原生 SDK。Silo 读写和清理通过。OSS 读取与签名通过，删除返回 AccessDenied，待授权后复验原生上传与清理。数据库配置刷新和完整 HTTP 链路尚未联调。
 
 **测试环境验证**　按 [README](../readme.md#快速开始) 的模板，在独立端口使用 PostgreSQL 18 与 Redis 8 运行编译后的 Eta 和测试二进制。服务与进程内依赖健康检查均通过，`http_tes` 新用例连续两轮通过。重新测试时使用独立的 `.local/config_local.yml`。
 

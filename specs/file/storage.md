@@ -8,7 +8,7 @@
 
 | 现状 | 改造方式 |
 | --- | --- |
-| [StoreSvc](../../pkg/common/storage/service.go) 根据平台分支读写，接收或返回完整字节数组 | 提取 Local 和 S3 驱动。复用已有 S3 客户端构造逻辑，MinIO 和阿里云 OSS 分别验证。旧方法保留签名并逐步委托给新接口。 |
+| [StoreSvc](../../pkg/common/storage/service.go) 根据平台分支读写，接收或返回完整字节数组 | 拆分 Local、MinIO 和阿里云 OSS 原生驱动。旧方法保留签名并逐步委托给新接口。 |
 | [Storage.Platform](../../pkg/common/storage/entity.go) 有固定取值范围 | 兼容原平台名，新配置通过注册表解析驱动并由对应工厂校验参数。 |
 | 管理员校验、预签名和对象操作依赖请求上下文 | 旧服务保留管理员检查、公共目录规则与代理路径处理。驱动仅处理对象，接受标准 context，供请求和后台任务调用。 |
 | [现有配置](../../pkg/module/setting/config_storage.go) 表示单个存储实例 | 在同一个 setting 配置中支持多个命名实例，保留旧字段读取能力，无需建立 t_storage。 |
@@ -47,7 +47,7 @@ type Factory func(config json.RawMessage) (Driver, error)
 
 ## 驱动注册与扩展
 
-[注册表](../../pkg/common/storage/driver.go)、[Local](../../pkg/common/storage/local.go)、[S3](../../pkg/common/storage/s3.go) 目前同属 storage 包，分别维护在独立文件中。内置驱动无需启动注册，旧版 StoreSvc 和后台任务均可使用。S3 额外实现可选 ReadPresigner 接口。
+[注册表](../../pkg/common/storage/driver.go)、[Local](../../pkg/common/storage/local.go)、[MinIO](../../pkg/common/storage/minio.go)、[阿里云 OSS](../../pkg/common/storage/oss.go) 目前同属 storage 包，分别维护在独立文件中。内置驱动无需启动注册，旧版 StoreSvc 和后台任务均可使用。两种远端驱动额外实现可选 ReadPresigner 接口。
 
 第三方项目实现上述四个方法后，在自己的初始化代码注册工厂。示例假设业务包已提供 CompanyStorage、CompanyConfig 和构造函数。
 
@@ -84,7 +84,7 @@ func init() {
       "config": { "root_folder": "/data/eta/primary" }
     },
     "archive": {
-      "driver": "s3",
+      "driver": "minio",
       "config": {
         "platform": "minio",
         "endpoint": "https://objects.example.com",
@@ -107,13 +107,13 @@ func init() {
 2. 新内容按当前 APP 的默认编码选实例。上传开始时固定选择，提交时将实际位置写入 [t_file](database.md)。命中去重时复用原记录，跨实例不额外复制。
 3. 读取、删除和清理按记录的 `storage_code` 查找。默认值从 primary 改为 archive 后，旧文件仍由 primary 提供。找不到原实例时明确报错，不回退到其他实例。
 4. 实例编码在 APP 内唯一。有引用时不能删除实例，也不能把编码重新指向另一存储空间。允许在保持对象位置的前提下轮换凭据。配置缓存按 APP 和实例隔离，配置变更后刷新。
-5. 配置读取、更新和密钥访问须受控。普通前端、公开示例和日志不应包含访问密钥。内置 S3 实例支持通过 access_key_env 和 secret_key_env 引用 ETA_STORAGE_ 前缀的进程环境变量。指定变量后优先读取变量，缺失时初始化失败。仅允许受信任的部署人员维护实例配置。
+5. 配置读取、更新和密钥访问须受控。普通前端、公开示例和日志不应包含访问密钥。内置远端实例支持通过 access_key_env 和 secret_key_env 引用 ETA_STORAGE_ 前缀的进程环境变量。指定变量后优先读取变量，缺失时初始化失败。仅允许受信任的部署人员维护实例配置。
 
 ## 实现范围
 
 - [ResolveStorage](../../pkg/module/setting/config_storage.go) 按传入的配置快照解析实例，不额外缓存客户端。空编码表示选取当前默认值。读取历史对象前业务层应拒绝缺失的实例编码，避免误用新默认值。
-- 旧版 S3 PutObject/GetObject 继续接收完整对象键。新 Driver 接收相对键并添加一次根前缀。Local 写入使用同目录临时文件，校验长度后原子替换。旧 HTTP 上传保留 200 MiB 上限。
-- S3 对可定位的输入直接交给 SDK。不可回绕的输入先以有限内存写入系统临时文件，供 SDK 签名和重试使用，调用结束关闭并删除。部署时预留并发上传所需的临时磁盘容量。
+- 旧版远端 PutObject/GetObject 继续接收完整对象键。新 Driver 接收相对键并添加一次根前缀。Local 写入使用同目录临时文件，校验长度后原子替换。旧 HTTP 上传保留 200 MiB 上限。
+- 远端驱动对可定位的输入直接交给 SDK。不可回绕的输入先以有限内存写入系统临时文件，供 SDK 签名和重试使用，调用结束关闭并删除。部署时预留并发上传所需的临时磁盘容量。
 - 存储实例配置需确保 APP 之间的目录或对象前缀隔离。旧 HTTP 服务和后续 File 的受保护对象应使用独立存储空间。现阶段尚未实现对已有文件引用的配置变更拦截，待接入 t_file 时验证。
 
 ## 兼容验证

@@ -4,7 +4,26 @@
 
 Drive 在当前 APP 内管理逻辑文件和目录。同一物理文件的不同逻辑记录有独立权限。前端使用逻辑记录的字符串 ID。除原始字节传输外均使用 POST JSON，附带登录返回的 Authorization。以下示例中的 api 返回已解包的 result。
 
-当前开放查询、新建目录、按记录更新、按条件更新、授权和撤权。支持普通上传、秒传、续传和限时访问。支持文件复制和目录递归删除。
+## 准备客户端
+
+以下代码用于浏览器 ES 模块，按需组合。由项目提供 baseURL（可信 Eta 基址，含前缀且末尾不带斜杠）、authorization、appId、userId。切换用户或 APP 后重新初始化。只读浏览使用本节和下一节即可。下文的新建、修改和删除示例独立执行，避免在页面加载时触发写入。
+
+```js
+async function api(path, body) {
+  const response = await fetch(baseURL + path, {
+    method: "POST",
+    headers: { Authorization: authorization, "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  })
+  return unpack(response)
+}
+async function unpack(response) {
+  const data = await response.json()
+  if (!response.ok || !data.success)
+    throw Object.assign(new Error(data.message || "Drive 请求失败"), { status: response.status })
+  return data.result
+}
+```
 
 ## 打开文件列表
 
@@ -29,6 +48,7 @@ async function children(parentId, keyword = "", page = 1) {
 
 ```js
 async function mkdir(parentId, name) {
+  if (!parentId) throw new Error("请先选择父目录")
   const result = await api("/drive/create", {
     data: [{ parent_id: parentId, type: 1, name }]
   })
@@ -94,9 +114,7 @@ async function sendBytes(path, params, body) {
     method: "POST", body,
     headers: { Authorization: authorization, "Content-Type": "application/octet-stream" }
   })
-  const data = await response.json()
-  if (!response.ok || !data.success) throw new Error(data.message || "上传失败")
-  return data.result
+  return unpack(response)
 }
 
 async function uploadDrive(parent_id, file, sha256, taskId, saveTask) {
@@ -125,6 +143,66 @@ async function uploadDrive(parent_id, file, sha256, taskId, saveTask) {
 
 完成后使用返回的 name 和 drive_id 刷新列表。已有文件可直接选择 type 为 2 的 row.id。合同保存该逻辑 ID 时由合同后端核验绑定资格。
 
+### 选择文件并在刷新后继续上传
+
+复用准备客户端、打开文件列表、上传三节中的函数。先在 personal 下找到或手动创建“合同”目录，使用该目录真实 ID，示例为 "102"。页面放置 `<input type="file" id="attachment"><output id="result"></output>`。Web Crypto 需要 HTTPS 或 localhost。默认示例一次性读取整个文件，大文件请传入增量计算整文件 SHA-256 的函数。
+
+```js
+async function digest(file) {
+  const hash = await crypto.subtle.digest("SHA-256", await file.arrayBuffer())
+  return Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, "0")).join("")
+}
+
+async function attach(parentId, file, computeHash = digest) {
+  const sha = (await computeHash(file)).toLowerCase()
+  const key = JSON.stringify(["eta-drive", baseURL, appId, userId, parentId, file.name, file.size, sha])
+  const saved = localStorage.getItem(key)
+  try {
+    const result = await uploadDrive(parentId, file, sha, saved, id => localStorage.setItem(key, id))
+    if (!result.drive_id) throw new Error("结果待确认，请回查目录或任务")
+    localStorage.removeItem(key)
+    return { drive_id: result.drive_id, name: result.name }
+  } catch (error) {
+    if (error.status === 410) localStorage.removeItem(key)
+    if (error.status === 404 && window.confirm("已核实原目录和账号，确认清除本地任务记录？"))
+      localStorage.removeItem(key)
+    throw error
+  }
+}
+
+function bindPicker(parentId) {
+  const input = document.querySelector("#attachment")
+  const output = document.querySelector("#result")
+  input.onchange = async () => {
+    const file = input.files[0]
+    if (!file) return
+    input.disabled = true
+    try {
+      const attachment = await attach(parentId, file)
+      output.textContent = attachment.name + " · " + attachment.drive_id
+      // 将 attachment.drive_id 写入合同表单，单独刷新目录
+    } catch (error) {
+      output.textContent = error.message
+    } finally {
+      input.disabled = false
+      input.value = ""
+    }
+  }
+}
+const contracts = home.data.find(row => row.type === 1 && row.name === "合同")
+if (contracts) bindPicker(contracts.id)
+```
+
+若当前页没有该目录，翻页或使用个人视图的 keyword 查找，再把选中的目录 ID 传给 bindPicker。首次选一个超过阈值且没有复用资格的文件，确认已传几片后刷新。再次选择原文件应先查 progress，再补缺片。403 先检查原目录 Create，409 检查分片冲突，503 先核实结果。普通上传和秒传没有可恢复的任务，超时后先回查目录。
+
+已确定小文件可以直接调用以下函数，跳过摘要计算和 init。选择一种上传方式即可。
+
+```js
+async function uploadSmall(parentId, file) {
+  return sendBytes("/drive/upload", { parent_id: parentId, name: file.name }, file)
+}
+```
+
 ## 下载与预览
 
 ```js
@@ -139,6 +217,8 @@ async function openDriveFile(id, purpose = "download") {
 
 ## 复制和删除文件
 
+row 是已选文件行，targetFolder 是已选目标目录。
+
 ```js
 const copied = await api("/drive/copy", { id: row.id, parent_id: targetFolder.id })
 const fileCopy = copied.data[0]
@@ -148,6 +228,8 @@ if (window.confirm("确认删除副本 " + fileCopy.name + "？")) {
 ```
 
 ## 删除非空子目录
+
+folder 是刚查询到的子目录行。根目录不能删除。
 
 ```js
 if (window.confirm("永久删除该目录及全部子项？引用这些文件的业务可能无法再访问附件。")) {
