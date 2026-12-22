@@ -2,11 +2,12 @@
 // Import this file or adapt it to the project's typed client. No I/O on import.
 const reserved = new Set(("id eid created_at updated_at creator_id updater_id creator_dept_id " +
   "updater_dept_id field_updater field_updater_ids remark extra etl_extra ra_content meta_info deleted creator_name updater_name creator_dept_name updater_dept_name").split(" "))
+const codePattern = /^[a-z_][a-z0-9_]*$/
 const identifier = /^[a-z][a-z0-9_]*$/
 const types = new Set("string text bool integer bigint numeric json array_int array_string time timestamp timestamp_tz file geometry".split(" "))
 
 function checkDefinition(def) {
-  if (!identifier.test(def.code) || typeof def.code !== "string" || !def.namespace ||
+  if (typeof def.code !== "string" || !codePattern.test(def.code) || !def.namespace ||
       !def.title || def.status !== "ready" || !Array.isArray(def.table?.fields) ||
       !def.table.fields.length || def.table.table_name) throw new Error("Expected a ready template with default table naming")
   const names = new Set(reserved)

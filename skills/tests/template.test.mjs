@@ -59,3 +59,30 @@ test("template indexes must enforce the full business key", async () => {
   def.table.indexes[0].fields = ["unknown"]
   await assert.rejects(ensureTemplate(async () => ({data:[]}),def,{create:true}), /Invalid unique/)
 })
+
+test("data clients keep similar template codes distinct", async () => {
+  for (const code of ["evice", "device", "ddevice", "_inspection", "d_device", "d_d_device"]) {
+    const def = {...schema, code}
+    const remote = {...def, table: {...def.table, table_name: "d_" + code}}
+    const api = async (path, body) => {
+      if (path === "/template/query") {
+        assert.equal(body.filters[0].value, code)
+        return {data: [remote], total: 1}
+      }
+      return path
+    }
+    assert.equal((await ensureTemplate(api, def)).code, code)
+    assert.equal(await tableClient(api, def).list(), "/data/" + code + "/query")
+  }
+})
+
+test("invalid template identifiers never reach a data or create request", async () => {
+  for (const code of ["", "../device", "d/device", "device?"]) {
+    const def = {...schema, code}
+    let calls = 0
+    const api = () => { calls++ }
+    await assert.rejects(ensureTemplate(api, def, {create:true}), /Expected/)
+    assert.throws(() => tableClient(api, def), /Expected/)
+    assert.equal(calls, 0)
+  }
+})

@@ -26,8 +26,8 @@
 | `/sms_task` | `eta_sms_task` | [业务短信与发送记录](modules/sms/readme.md) |
 | `/subscriber` | `eta_subscriber` | [变更订阅与推送记录](modules/subscribe/readme.md) |
 | `/task` | `eta_task` | [任务记录与导入导出边界](modules/task/readme.md) |
-| `/template` | `eta_template` | [动态模板设计](modules/template/examples.md) |
-| `/template_history` | `eta_template_history` | [任务记录与导入导出边界](modules/task/readme.md) |
+| `/template` | `eta_template` | [模板定义接口](modules/template/api.md) |
+| `/template_history` | `eta_template_history` | [模板历史路由限制](modules/template/api.md#异常与边界) |
 | `/user` | `eta_user` | [用户与个人中心](modules/user/readme.md) |
 | `/user2app` | `eta_user2app` | [应用与成员](modules/app/readme.md) |
 | `/user2dept` | `eta_user2dept` | [部门与组织树](modules/dept/readme.md) |

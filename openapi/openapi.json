@@ -1,7 +1,7 @@
 {
   "openapi": "3.0.3",
   "info": {
-    "title": "Eta · 字典、动态数据、Drive 与 File",
+    "title": "Eta · 字典、模板、动态数据、Drive 与 File",
     "version": "0.1.0"
   },
   "paths": {
@@ -143,6 +143,159 @@
         }
       }
     },
+    "/template/create": {
+      "post": {
+        "summary": "新增记录",
+        "tags": [
+          "Template"
+        ],
+        "operationId": "Template_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "extra": {},
+                  "conflict": {
+                    "type": "object",
+                    "properties": {
+                      "columns": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "on_constraint": {
+                        "type": "string"
+                      },
+                      "do_nothing": {
+                        "type": "boolean"
+                      },
+                      "update_all": {
+                        "type": "boolean"
+                      },
+                      "do_updates": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  },
+                  "data": {
+                    "type": "array",
+                    "items": {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Template"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string"
+                            },
+                            "table": {
+                              "$ref": "#/components/schemas/TemplateTable"
+                            }
+                          },
+                          "required": [
+                            "status",
+                            "table"
+                          ]
+                        }
+                      ]
+                    },
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "data"
+                ]
+              },
+              "example": {
+                "data": [
+                  {
+                    "namespace": "demo",
+                    "code": "inspection",
+                    "title": "设备巡检",
+                    "status": "ready",
+                    "table": {
+                      "fields": [
+                        {
+                          "name": "device_name",
+                          "title": "设备名称",
+                          "type": "string",
+                          "comment": "设备显示名称",
+                          "binding_tag": "required"
+                        },
+                        {
+                          "name": "outcome",
+                          "title": "巡检结果",
+                          "type": "string",
+                          "comment": "巡检结果编码"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "检查 code、success 及操作结果。修改定义可能改变物理表结构，删除会重命名表。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "rows_affected": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Template"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "请求失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/data/{code}/create": {
       "post": {
         "summary": "新增记录",
@@ -157,7 +310,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "inspection"
           }
         ],
         "requestBody": {
@@ -209,16 +363,8 @@
               "example": {
                 "data": [
                   {
-                    "namespace": "doc_demo",
-                    "category": "demo",
-                    "name": "note",
-                    "code": "a"
-                  },
-                  {
-                    "namespace": "doc_demo",
-                    "category": "demo",
-                    "name": "memo",
-                    "code": "b"
+                    "device_name": "二号泵",
+                    "outcome": "issue"
                   }
                 ]
               }
@@ -403,6 +549,154 @@
         }
       }
     },
+    "/template/update": {
+      "post": {
+        "summary": "按版本更新",
+        "tags": [
+          "Template"
+        ],
+        "operationId": "Template_update",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "extra": {},
+                  "single_transaction": {
+                    "type": "boolean"
+                  },
+                  "columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "data": {
+                    "type": "array",
+                    "items": {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Template"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "updated_at": {
+                              "type": "integer",
+                              "format": "int64"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "updated_at"
+                          ]
+                        }
+                      ]
+                    },
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "data"
+                ]
+              },
+              "example": {
+                "data": [
+                  {
+                    "id": "1001",
+                    "updated_at": 1700000000000,
+                    "namespace": "demo",
+                    "code": "inspection",
+                    "title": "巡检登记",
+                    "status": "ready",
+                    "table": {
+                      "fields": [
+                        {
+                          "name": "device_name",
+                          "title": "设备名称",
+                          "type": "string",
+                          "comment": "设备显示名称",
+                          "binding_tag": "required"
+                        },
+                        {
+                          "name": "outcome",
+                          "title": "巡检结果",
+                          "type": "string",
+                          "comment": "巡检结果编码"
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "检查 code、success 及操作结果。修改定义可能改变物理表结构，删除会重命名表。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "rows_affected": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "success_data": {
+                              "type": "array",
+                              "items": {
+                                "$ref": "#/components/schemas/BaseEntity"
+                              }
+                            },
+                            "err_data": {
+                              "type": "array",
+                              "items": {}
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "请求失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/data/{code}/update": {
       "post": {
         "summary": "按版本更新",
@@ -417,7 +711,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "inspection"
           }
         ],
         "requestBody": {
@@ -472,9 +767,9 @@
               "example": {
                 "data": [
                   {
-                    "id": "1001",
+                    "id": "2001",
                     "updated_at": 1700000000000,
-                    "name": "edited"
+                    "outcome": "ok"
                   }
                 ]
               }
@@ -637,6 +932,123 @@
         }
       }
     },
+    "/template/update_by_filters": {
+      "post": {
+        "summary": "按条件更新",
+        "tags": [
+          "Template"
+        ],
+        "operationId": "Template_update_by_filters",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "extra": {},
+                  "filters": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Filter"
+                    },
+                    "minItems": 1
+                  },
+                  "columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "data": {
+                    "$ref": "#/components/schemas/Template"
+                  }
+                },
+                "required": [
+                  "data",
+                  "filters"
+                ]
+              },
+              "example": {
+                "filters": [
+                  {
+                    "column": "code",
+                    "operator": "=",
+                    "value": "inspection"
+                  }
+                ],
+                "data": {
+                  "namespace": "demo",
+                  "code": "inspection",
+                  "title": "巡检登记",
+                  "status": "ready",
+                  "table": {
+                    "fields": [
+                      {
+                        "name": "device_name",
+                        "title": "设备名称",
+                        "type": "string",
+                        "comment": "设备显示名称",
+                        "binding_tag": "required"
+                      },
+                      {
+                        "name": "outcome",
+                        "title": "巡检结果",
+                        "type": "string",
+                        "comment": "巡检结果编码"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "检查 code、success 及操作结果。修改定义可能改变物理表结构，删除会重命名表。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "rows_affected": {
+                          "type": "integer",
+                          "format": "int64"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "请求失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/data/{code}/update_by_filters": {
       "post": {
         "summary": "按条件更新",
@@ -651,7 +1063,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "inspection"
           }
         ],
         "requestBody": {
@@ -687,13 +1100,13 @@
               "example": {
                 "filters": [
                   {
-                    "column": "namespace",
+                    "column": "device_name",
                     "operator": "=",
-                    "value": "doc_demo"
+                    "value": "二号泵"
                   }
                 ],
                 "data": {
-                  "remark": "checked"
+                  "outcome": "ok"
                 }
               }
             }
@@ -846,6 +1259,109 @@
         }
       }
     },
+    "/template/delete": {
+      "post": {
+        "summary": "按版本删除",
+        "tags": [
+          "Template"
+        ],
+        "operationId": "Template_delete",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "extra": {},
+                  "data": {
+                    "type": "array",
+                    "items": {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/Template"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "updated_at": {
+                              "type": "integer",
+                              "format": "int64"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "updated_at"
+                          ]
+                        }
+                      ]
+                    },
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "data"
+                ]
+              },
+              "example": {
+                "data": [
+                  {
+                    "id": "1001",
+                    "updated_at": 1700000000000
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "检查 code、success 及操作结果。修改定义可能改变物理表结构，删除会重命名表。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "rows_affected": {
+                          "type": "integer",
+                          "format": "int64"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "请求失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/data/{code}/delete": {
       "post": {
         "summary": "按版本删除",
@@ -860,7 +1376,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "inspection"
           }
         ],
         "requestBody": {
@@ -906,7 +1423,7 @@
               "example": {
                 "data": [
                   {
-                    "id": "1001",
+                    "id": "2001",
                     "updated_at": 1700000000000
                   }
                 ]
@@ -1042,6 +1559,90 @@
         }
       }
     },
+    "/template/delete_by_filters": {
+      "post": {
+        "summary": "按条件删除",
+        "tags": [
+          "Template"
+        ],
+        "operationId": "Template_delete_by_filters",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "extra": {},
+                  "filters": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Filter"
+                    },
+                    "minItems": 1
+                  }
+                },
+                "required": [
+                  "filters"
+                ]
+              },
+              "example": {
+                "filters": [
+                  {
+                    "column": "code",
+                    "operator": "=",
+                    "value": "inspection"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "检查 code、success 及操作结果。修改定义可能改变物理表结构，删除会重命名表。",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "rows_affected": {
+                          "type": "integer",
+                          "format": "int64"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "请求失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/data/{code}/delete_by_filters": {
       "post": {
         "summary": "按条件删除",
@@ -1056,7 +1657,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "inspection"
           }
         ],
         "requestBody": {
@@ -1082,9 +1684,9 @@
               "example": {
                 "filters": [
                   {
-                    "column": "namespace",
+                    "column": "device_name",
                     "operator": "=",
-                    "value": "doc_demo"
+                    "value": "二号泵"
                   }
                 ]
               }
@@ -1302,6 +1904,170 @@
         }
       }
     },
+    "/template/query": {
+      "post": {
+        "summary": "分页查询",
+        "tags": [
+          "Template"
+        ],
+        "operationId": "Template_query",
+        "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "extra": {},
+                  "filters": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Filter"
+                    }
+                  },
+                  "columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "exclude_columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "page_num": {
+                    "type": "integer",
+                    "format": "int64",
+                    "default": 1
+                  },
+                  "page_size": {
+                    "type": "integer",
+                    "format": "int64",
+                    "default": 10
+                  },
+                  "order_by": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "column": {
+                          "type": "string"
+                        },
+                        "asc": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "column"
+                      ]
+                    }
+                  },
+                  "auto_count": {
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "recursive_filters": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Filter"
+                    }
+                  },
+                  "with_tree": {
+                    "type": "boolean"
+                  },
+                  "is_up": {
+                    "type": "boolean"
+                  },
+                  "tree_depth": {
+                    "type": "integer",
+                    "format": "int64"
+                  }
+                }
+              },
+              "example": {
+                "filters": [
+                  {
+                    "column": "code",
+                    "operator": "=",
+                    "value": "inspection"
+                  }
+                ],
+                "columns": [
+                  "id",
+                  "updated_at",
+                  "code",
+                  "namespace",
+                  "status",
+                  "table"
+                ],
+                "page_num": 1,
+                "page_size": 2,
+                "auto_count": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "检查 code、success 及操作结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "page_num": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "page_size": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "total": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Template"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "请求失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/data/{code}/query": {
       "post": {
         "summary": "分页查询",
@@ -1316,7 +2082,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "inspection"
           }
         ],
         "requestBody": {
@@ -1397,25 +2164,20 @@
               "example": {
                 "filters": [
                   {
-                    "column": "namespace",
+                    "column": "device_name",
                     "operator": "=",
-                    "value": "doc_demo"
+                    "value": "二号泵"
                   }
                 ],
                 "columns": [
                   "id",
-                  "name",
-                  "updated_at"
+                  "updated_at",
+                  "device_name",
+                  "outcome"
                 ],
-                "order_by": [
-                  {
-                    "column": "id",
-                    "asc": true
-                  }
-                ],
-                "auto_count": true,
                 "page_num": 1,
-                "page_size": 10
+                "page_size": 2,
+                "auto_count": true
               }
             }
           }
@@ -1581,6 +2343,112 @@
         }
       }
     },
+    "/template/detail/{id}": {
+      "post": {
+        "summary": "按 ID 查看详情",
+        "tags": [
+          "Template"
+        ],
+        "operationId": "Template_detail",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "extra": {},
+                  "columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "exclude_columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "example": {
+                "columns": [
+                  "id",
+                  "updated_at",
+                  "code",
+                  "namespace",
+                  "status",
+                  "table"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "检查 code、success 及操作结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "page_num": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "page_size": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Template"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "请求失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/data/{code}/detail/{id}": {
       "post": {
         "summary": "按 ID 查看详情",
@@ -1595,7 +2463,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "inspection"
           },
           {
             "name": "id",
@@ -1631,8 +2500,9 @@
               "example": {
                 "columns": [
                   "id",
-                  "name",
-                  "updated_at"
+                  "updated_at",
+                  "device_name",
+                  "outcome"
                 ]
               }
             }
@@ -1780,6 +2650,94 @@
         }
       }
     },
+    "/template/count": {
+      "post": {
+        "summary": "统计记录数",
+        "tags": [
+          "Template"
+        ],
+        "operationId": "Template_count",
+        "parameters": [],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "extra": {},
+                  "filters": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Filter"
+                    }
+                  }
+                }
+              },
+              "example": {
+                "filters": [
+                  {
+                    "column": "code",
+                    "operator": "=",
+                    "value": "inspection"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "检查 code、success 及操作结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "page_num": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "page_size": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "total": {
+                          "type": "integer",
+                          "format": "int64"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "请求失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/data/{code}/count": {
       "post": {
         "summary": "统计记录数",
@@ -1794,7 +2752,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "inspection"
           }
         ],
         "requestBody": {
@@ -1816,9 +2775,9 @@
               "example": {
                 "filters": [
                   {
-                    "column": "namespace",
+                    "column": "device_name",
                     "operator": "=",
-                    "value": "doc_demo"
+                    "value": "二号泵"
                   }
                 ]
               }
@@ -2056,6 +3015,185 @@
         }
       }
     },
+    "/template/aggregate": {
+      "post": {
+        "summary": "分组聚合",
+        "tags": [
+          "Template"
+        ],
+        "operationId": "Template_aggregate",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "extra": {},
+                  "filters": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Filter"
+                    }
+                  },
+                  "page_num": {
+                    "type": "integer",
+                    "format": "int64",
+                    "default": 1
+                  },
+                  "page_size": {
+                    "type": "integer",
+                    "format": "int64",
+                    "default": 10
+                  },
+                  "order_by": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "column": {
+                          "type": "string"
+                        },
+                        "asc": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "column"
+                      ]
+                    }
+                  },
+                  "auto_count": {
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "group_columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "aggregate_columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "column": {
+                          "type": "string"
+                        },
+                        "agg_func": {
+                          "type": "string"
+                        },
+                        "alias": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "column",
+                        "agg_func"
+                      ]
+                    }
+                  },
+                  "having": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "column": {
+                          "type": "string"
+                        },
+                        "agg_func": {
+                          "type": "string"
+                        },
+                        "operator": {
+                          "type": "string"
+                        },
+                        "value": {}
+                      }
+                    }
+                  }
+                },
+                "required": [
+                  "aggregate_columns"
+                ]
+              },
+              "example": {
+                "filters": [
+                  {
+                    "column": "code",
+                    "operator": "=",
+                    "value": "inspection"
+                  }
+                ],
+                "group_columns": [
+                  "namespace"
+                ],
+                "aggregate_columns": [
+                  {
+                    "column": "id",
+                    "agg_func": "count",
+                    "alias": "items"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "检查 code、success 及操作结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "page_num": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "page_size": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "请求失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/data/{code}/aggregate": {
       "post": {
         "summary": "分组聚合",
@@ -2070,7 +3208,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "inspection"
           }
         ],
         "requestBody": {
@@ -2171,13 +3310,13 @@
               "example": {
                 "filters": [
                   {
-                    "column": "namespace",
+                    "column": "device_name",
                     "operator": "=",
-                    "value": "doc_demo"
+                    "value": "二号泵"
                   }
                 ],
                 "group_columns": [
-                  "category"
+                  "outcome"
                 ],
                 "aggregate_columns": [
                   {
@@ -2416,6 +3555,179 @@
         }
       }
     },
+    "/template/partition": {
+      "post": {
+        "summary": "窗口统计",
+        "tags": [
+          "Template"
+        ],
+        "operationId": "Template_partition",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "extra": {},
+                  "filters": {
+                    "type": "array",
+                    "items": {
+                      "$ref": "#/components/schemas/Filter"
+                    }
+                  },
+                  "columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "page_num": {
+                    "type": "integer",
+                    "format": "int64",
+                    "default": 1
+                  },
+                  "page_size": {
+                    "type": "integer",
+                    "format": "int64",
+                    "default": 10
+                  },
+                  "order_by": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "column": {
+                          "type": "string"
+                        },
+                        "asc": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "column"
+                      ]
+                    }
+                  },
+                  "auto_count": {
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "partition_columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "columns": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "agg_column": {
+                          "type": "string"
+                        },
+                        "agg_func": {
+                          "type": "string"
+                        },
+                        "alias": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "columns",
+                        "agg_column",
+                        "agg_func"
+                      ]
+                    }
+                  }
+                },
+                "required": [
+                  "partition_columns"
+                ]
+              },
+              "example": {
+                "filters": [
+                  {
+                    "column": "code",
+                    "operator": "=",
+                    "value": "inspection"
+                  }
+                ],
+                "columns": [
+                  "id",
+                  "updated_at",
+                  "namespace"
+                ],
+                "partition_columns": [
+                  {
+                    "columns": [
+                      "namespace"
+                    ],
+                    "agg_column": "id",
+                    "agg_func": "count",
+                    "alias": "items"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "检查 code、success 及操作结果",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "page_num": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "page_size": {
+                          "type": "integer",
+                          "format": "int64"
+                        },
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "请求失败",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/data/{code}/partition": {
       "post": {
         "summary": "窗口统计",
@@ -2430,7 +3742,8 @@
             "required": true,
             "schema": {
               "type": "string"
-            }
+            },
+            "example": "inspection"
           }
         ],
         "requestBody": {
@@ -2520,19 +3833,20 @@
               "example": {
                 "filters": [
                   {
-                    "column": "namespace",
+                    "column": "device_name",
                     "operator": "=",
-                    "value": "doc_demo"
+                    "value": "二号泵"
                   }
                 ],
                 "columns": [
                   "id",
-                  "category"
+                  "updated_at",
+                  "outcome"
                 ],
                 "partition_columns": [
                   {
                     "columns": [
-                      "category"
+                      "outcome"
                     ],
                     "agg_column": "id",
                     "agg_func": "count",
@@ -5967,6 +7281,130 @@
               "order": {
                 "type": "integer",
                 "format": "int64"
+              }
+            }
+          }
+        ]
+      },
+      "TemplateField": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "comment": {
+            "type": "string"
+          },
+          "default": {
+            "type": "string"
+          },
+          "binding_tag": {
+            "type": "string"
+          },
+          "gorm_tag": {
+            "type": "string"
+          },
+          "es_tag": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "title",
+          "type",
+          "comment"
+        ]
+      },
+      "TemplateIndex": {
+        "type": "object",
+        "properties": {
+          "class": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "type": {
+            "type": "string"
+          },
+          "option": {
+            "type": "string"
+          }
+        }
+      },
+      "TemplateTable": {
+        "type": "object",
+        "properties": {
+          "table_name": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateField"
+            }
+          },
+          "indexes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TemplateIndex"
+            }
+          },
+          "history": {
+            "type": "boolean"
+          },
+          "field_updater": {
+            "type": "boolean"
+          },
+          "ra_db_fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "fields"
+        ]
+      },
+      "Template": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/BaseEntity"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "namespace": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "alias": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "ready",
+                  "disable"
+                ]
+              },
+              "table": {
+                "$ref": "#/components/schemas/TemplateTable"
               }
             }
           }

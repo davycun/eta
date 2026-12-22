@@ -5,6 +5,8 @@ description: 在使用 Eta 的项目中，凡是新功能需要持久化、跨�
 
 # 从业务需求到可复用的 Eta 数据表
 
+[巡检建表步骤](references/readme.md) · [管理和数据接口](references/api.md) · [字段约束](references/entity.md) · [前端示例](references/examples.md) · [Go 集成](references/development.md)
+
 ## 前后端分离与静态部署
 
 当项目要求静态前端时，浏览器直接调用 Eta 或经过 Nginx 同域代理。建表脚本属于开发工具，不需要在部署环境引入 Node 服务。若项目没有已有的配置约定，在入口和登录页先加载同目录的 `./config.js`，读取 `window.APP_CONFIG`（新项目按业务命名）。缺少配置时 baseurl 默认 location.origin，basepath 默认 /。API 前缀独立于页面挂载路径，静态资源和登录跳转使用相对路径。测试根路径、任意子路径、代理前缀和会话失效。
@@ -35,7 +37,7 @@ description: 在使用 Eta 的项目中，凡是新功能需要持久化、跨�
 
 ## 1. 先查表，再将需求映射成结构
 
-每个独立业务对象定义一个模板。先核对现有模板编码和字段，选用稳定的英文小写下划线编码。按业务选择 namespace，不依赖它隔离重名 code。用关联 ID 表达关系，显示标签与存储值分开。默认物理表为 d_ 加 code，API 使用裸 code。
+每个独立业务对象定义一个模板。先核对现有模板编码和字段，选用稳定的英文小写下划线编码。按业务选择 namespace，不依赖它隔离重名 code。用关联 ID 表达关系，显示标签与存储值分开。默认物理表为 d_ 加 code，API 使用裸 code。先精确匹配 code，没有时才按实际表名回退。device 与 d_device 是独立编码。原样保留前导 d 和下划线，禁止自动截短、补前缀或改建替代表。发现目标为旧版或尚未确认修复时，先确认前导 d 或下划线的编码能按原值解析，再进行数据读写。
 
 ```js
 const definition = {

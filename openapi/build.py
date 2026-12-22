@@ -43,9 +43,50 @@ schemas = {
     'Expression': obj(dict(expr=s,vars=array(obj(dict(type=dict(type='string',enum=['column','value']),value={}), 'type','value'))),'expr'),
     'BaseEntity': obj(dict(id=s,updated_at=n,created_at=s,creator_id=s,updater_id=s,remark=s)),
     'Dictionary': {'allOf':[ref('BaseEntity'),obj(dict(namespace=s,name=s,category=s,alias=s,code=s,parent_id=s,order=n))]},
+    'TemplateField': obj(dict(name=s, title=s, type=s, comment=s, default=s, binding_tag=s,
+                              gorm_tag=s, es_tag=s), 'name', 'title', 'type', 'comment'),
+    'TemplateIndex': obj({'class':s, 'fields':array(s), 'type':s, 'option':s}),
+    'TemplateTable': obj(dict(table_name=s, fields=array(ref('TemplateField')),
+                              indexes=array(ref('TemplateIndex')), history=b, field_updater=b,
+                              ra_db_fields=array(s)), 'fields'),
+    'Template': {'allOf':[ref('BaseEntity'), obj(dict(namespace=s, code=s, title=s, alias=s,
+                    status=dict(type='string', enum=['ready','disable']), table=ref('TemplateTable')))]},
     'Dynamic': {'allOf':[ref('BaseEntity'),{'type':'object','additionalProperties':True}]},
     'Error': obj(dict(code=s,message=s,success=b,full_message=s,result={})),
 }
+# Management examples must never send dictionary patches to a template.
+inspection = dict(namespace="demo", code="inspection", title="设备巡检", status="ready",
+                  table=dict(fields=[
+                      dict(name="device_name", title="设备名称", type="string", comment="设备显示名称", binding_tag="required"),
+                      dict(name="outcome", title="巡检结果", type="string", comment="巡检结果编码")]))
+
+
+def inspection_body(op, management):
+    version = dict(id="1001" if management else "2001", updated_at=1700000000000)
+    group = "namespace" if management else "outcome"
+    key, value = ("code", "inspection") if management else ("device_name", "二号泵")
+    where = dict(filters=[dict(column=key, operator="=", value=value)])
+    columns = ["id", "updated_at", key, group]
+    if management:
+        columns += ["status", "table"]
+    row = inspection if management else dict(device_name=value, outcome="issue")
+    patch = dict(inspection, title="巡检登记") if management else dict(outcome="ok")
+    return {
+        "create": dict(data=[row]),
+        "update": dict(data=[dict(version, **patch)]),
+        "update_by_filters": dict(where, data=patch),
+        "delete": dict(data=[version]),
+        "delete_by_filters": where,
+        "query": dict(where, columns=columns, page_num=1, page_size=2, auto_count=True),
+        "detail": dict(columns=columns),
+        "count": where,
+        "aggregate": dict(where, group_columns=[group], aggregate_columns=[
+            dict(column="id", agg_func="count", alias="items")]),
+        "partition": dict(where, columns=columns[:2]+[group], partition_columns=[
+            dict(columns=[group], agg_column="id", agg_func="count", alias="items")]),
+    }[op]
+
+
 base = {'namespace':'doc_demo','category':'demo'}
 rows = [dict(base,name='note',code='a'),dict(base,name='memo',code='b')]
 ids = [dict(id=str(1001+i),updated_at=1700000000000) for i in range(2)]
@@ -166,7 +207,7 @@ for op,(title,permission,body,result,notes) in actions.items():
 [认证失败示例及错误处理](error.md)。400 检查绑定与字段类型，401 重新登录，403 检查授权，服务异常先核对实际结果。{"只读操作可重试，数据可能发生变化。" if permission=="读取" else "不要盲目重放写入，先按业务键或 ID 回查。"}
 """
     outputs[API/(slug+'.md')] = text
-    for prefix,entity in [('dict','Dictionary'),('data/{code}','Dynamic')]:
+    for prefix,entity in [('dict','Dictionary'),('template','Template'),('data/{code}','Dynamic')]:
         params = [dict(name=k,**{'in':'path'},required=True,schema=s) for k in ('code','id') if '{'+k+'}' in prefix+'/'+route]
         props = {k:fields[k][0] for k in keys}
         if 'filters' in required:
@@ -177,6 +218,8 @@ for op,(title,permission,body,result,notes) in actions.items():
                 item = {'allOf':[item,obj(dict(id=s,updated_at=n),'id','updated_at')]}
             if op=='create' and entity=='Dictionary':
                 item = {'allOf':[item,obj(dict(namespace=s),'namespace')]}
+            if op=='create' and entity=='Template':
+                item = {'allOf':[item,obj(dict(status=s,table=ref('TemplateTable')),'status','table')]}
             props['data'] = item if op=='update_by_filters' else dict(array(item),minItems=1)
         payload = {k:n for k in result if k!='data'}
         if 'data' in result:
@@ -184,8 +227,13 @@ for op,(title,permission,body,result,notes) in actions.items():
         envelope = obj(dict(code=s,success=b,message=s,result=obj(payload)))
         responses = {'200':dict(description='检查 code、success 及操作结果',content={'application/json':dict(schema=envelope)}),
                      'default':dict(description='请求失败',content={'application/json':dict(schema=ref('Error'))})}
+        example = body if entity == 'Dictionary' else inspection_body(op, entity == 'Template')
+        if entity == 'Dynamic':
+            params[0]['example'] = 'inspection'
+        if entity == 'Template' and (data_desc or op == 'delete_by_filters'):
+            responses['200']['description'] += '。修改定义可能改变物理表结构，删除会重命名表。'
         paths['/'+prefix+'/'+route] = {'post':dict(summary=title,tags=[entity],operationId=entity+'_'+op,parameters=params,
-            requestBody=dict(required=bool(required),content={'application/json':dict(schema=obj(props,*required),example=body)}),responses=responses)}
+            requestBody=dict(required=bool(required),content={'application/json':dict(schema=obj(props,*required),example=example)}),responses=responses)}
 
 outputs[API/'readme.md'] = """# 通用 API 参考
 
@@ -209,7 +257,7 @@ drive.register(paths, schemas)
 security_schemes = dict(Eta={"type": "apiKey", "in": "header", "name": "Authorization"})
 file_api.register(paths, schemas, security_schemes)
 outputs[ROOT/'openapi/openapi.json'] = dump(dict(
-    openapi='3.0.3', info=dict(title='Eta · 字典、动态数据、Drive 与 File', version='0.1.0'),
+    openapi='3.0.3', info=dict(title='Eta · 字典、模板、动态数据、Drive 与 File', version='0.1.0'),
     paths=paths, security=[dict(Eta=[])], components=dict(schemas=schemas, securitySchemes=security_schemes)
 ))+'\n'
 for p in API.rglob('*.md'):
@@ -221,12 +269,14 @@ validate(json.loads(outputs[ROOT/'openapi/openapi.json']))
 
 # Installed skills must work without the repository. Retain local references
 # and replace links to source files outside the package with plain labels.
-for module in ('file', 'drive'):
+for module in ('file', 'drive', 'template'):
     src = ROOT / 'doc/modules' / module
     dest = ROOT / 'skills' / ('eta-' + module) / 'references'
     for p in src.glob('*.md'):
         body = p.read_text()
-        outputs[dest/p.name] = re.sub(r'\[([^]]+)\]\(\.\./[^)]+\)', r'\1', body)
+        if module == 'template':
+            body = body.replace('../../../skills/eta-template/SKILL.md', '../SKILL.md')
+        outputs[dest/p.name] = re.sub(r'\[([^]]+)\]\(\.\./(?!SKILL\.md\))[^)]+\)', r'\1', body)
 
 for p,body in outputs.items():
     if p.suffix == '.md':

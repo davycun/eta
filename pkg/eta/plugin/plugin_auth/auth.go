@@ -108,7 +108,7 @@ func tbNameEquals(src, target string) bool {
 	if src == target {
 		return true
 	}
-	src = strings.TrimLeft(src, constants.TableTemplatePrefix)
-	target = strings.TrimLeft(target, constants.TableTemplatePrefix)
+	src = strings.TrimPrefix(src, constants.TableTemplatePrefix)
+	target = strings.TrimPrefix(target, constants.TableTemplatePrefix)
 	return src == target
 }

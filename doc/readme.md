@@ -8,12 +8,12 @@ Eta 是基于 Gin 与 GORM 的 Go Web 应用框架。它把用户、应用和权
 
 [通用接口总览](api/readme.md) · [Filters](api/filters/readme.md) · [实体公共字段](api/base-entity.md) · [OpenAPI](../openapi/readme.md) · [AI 开发入口](ai/readme.md)
 
-普通实体可参考[字典模块](modules/dict/readme.md)查看字段和开放操作，使用[动态表](modules/template/dynamic-api.md)时换成实际 code。专用契约见 [Drive](modules/drive/api.md) 和 [File](modules/file/api.md)。编写模块文档统一遵循[模块文档规范](../AGENTS.md#621-模块文档样板)，以 [File](modules/file/readme.md) 为样板。
+普通实体可参考[字典模块](modules/dict/readme.md)查看字段和开放操作，使用[模板与动态表接口](modules/template/api.md)时换成实际 code。专用契约见 [Drive](modules/drive/api.md) 和 [File](modules/file/api.md)。编写模块文档统一遵循[模块文档规范](../AGENTS.md#621-模块文档样板)，以 [File](modules/file/readme.md) 为样板。
 
 ## 从一个任务开始
 
 - **第一次连接后端**　复制[请求函数](client.md)，用[测试账号登录](modules/login/readme.md)，再[查询内置字典](modules/dict/examples.md)。这条路径不需要新建业务表。
-- **做一个巡检页面**　准备[结果选项](modules/dict/examples.md)，创建[巡检模板](modules/template/examples.md)，再[提交记录并筛选异常](modules/data/readme.md)。最后用[统计查询](stats.md)给页面增加汇总。
+- **做一个巡检页面**　准备[结果选项](modules/dict/examples.md)，创建[巡检模板](modules/template/readme.md)，再[提交记录并筛选异常](modules/data/readme.md)。最后用[统计查询](stats.md)给页面增加汇总。
 - **让新同事看到页面**　确认[应用成员](modules/app/readme.md)，设置[所属部门](modules/dept/readme.md)，分配[角色](modules/role/readme.md)，建立[菜单](modules/menu/readme.md)与[授权关系](modules/authorize/readme.md)，再用该用户验证导航。
 - **增加独立后端模块**　先读[架构](architecture.md)，再按[扩展步骤](extension.md)注册实体和业务回调，最后[迁移目标应用](modules/migration/readme.md)。
 
@@ -62,7 +62,7 @@ Eta 是基于 Gin 与 GORM 的 Go Web 应用框架。它把用户、应用和权
 | 文档 | 适用场景 |
 | --- | --- |
 | [数据字典](modules/dict/readme.md) | 下拉选项和层级数据 |
-| [动态模板设计](modules/template/readme.md) | 定义巡检表单、创建业务表 |
+| [动态模板设计](modules/template/readme.md) | [建表与数据接口](modules/template/api.md) · [前端 CRUD](modules/template/examples.md) · [Go 接入](modules/template/development.md) |
 | [动态数据与巡检记录](modules/data/readme.md) | 写入、筛选、更正和统计巡检记录 |
 | [应用设置](modules/setting/readme.md) | 存储和更新应用配置 |
 | [批量解析名称](modules/namer/readme.md) | 批量将 ID 转为显示名称 |
