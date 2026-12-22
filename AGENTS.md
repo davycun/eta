@@ -6,7 +6,7 @@ Eta 是供其他 Go 项目引入的开源框架。默认使用中文沟通和维
 
 ## 先确认任务
 
-新需求默认先在 `main` 上执行 `git pull --ff-only origin main`，再创建独立分支并登记。接续已有需求沿用原分支。详见[新需求流程](.agents/skills/eta-change-management/SKILL.md#新需求起点)。
+主仓库保持在 `main`。新需求先同步主仓库，再按[新需求流程](.agents/skills/eta-change-management/SKILL.md#新需求起点)创建独立分支和工作树。一个需求一个工作树、一个 AI 会话，在对应工作树开发和提交。
 
 1. 以用户当前目标和已确认的设计为准。只讨论时先给分析与建议，避免直接落地未定方案。
 2. 修改前运行 `git status --short`，保留现有修改和未跟踪文件。只改与任务有关的内容。

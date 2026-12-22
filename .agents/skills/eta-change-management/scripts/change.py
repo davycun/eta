@@ -1,4 +1,4 @@
-"""Manage a worktree's Eta change records without changing Git state."""
+"""Manage Eta change records and independent Git worktrees."""
 import argparse
 import re
 import secrets
@@ -13,8 +13,8 @@ STATES = {"draft", "ready", "developing", "testing", "review", "blocked",
 TERMINAL = {"done", "cancelled"}
 
 
-def git(*args):
-    return subprocess.check_output(["git", *args], text=True).strip()
+def git(*args, cwd=None):
+    return subprocess.check_output(["git", *args], cwd=cwd, text=True).strip()
 
 
 def read_record(path):
@@ -30,7 +30,7 @@ def read_record(path):
     return fields
 
 
-def create(root, records, args):
+def create(root, records, args, *, destination=None):
     if not re.fullmatch(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*", args.slug):
         raise ValueError("slug 使用小写英文开头，后续可含数字和单个连接号")
     if args.issue is not None and args.issue < 1:
@@ -67,7 +67,7 @@ def create(root, records, args):
     if git("check-ref-format", "--branch", args.base) != args.base:
         raise ValueError("请使用实际基线分支名")
     base_ref = f"refs/heads/{args.base}"
-    commit = git("merge-base", base_ref, "HEAD")
+    commit = git("rev-parse", base_ref) if destination else git("merge-base", base_ref, "HEAD")
     if args.check_base:
         current = git("branch", "--show-current")
         if current != branch or current == args.base:
@@ -78,6 +78,9 @@ def create(root, records, args):
             raise ValueError(f"当前提交与 {args.base} 不一致，请核对起点")
         if args.base == "main" and commit != git("rev-parse", "refs/remotes/origin/main"):
             raise ValueError("本地 main 与 origin/main 不一致，请先同步")
+    if destination:
+        root = destination(key, branch, commit)
+        target = root / key
     if args.preview:
         print(branch)
         return
@@ -99,25 +102,33 @@ def create(root, records, args):
     for name, content in files.items():
         (target / name).write_text(content, encoding="utf-8")
     print(target / "readme.md")
-    print(f"关联分支 {branch}，未创建或切换 Git 分支")
+    if not destination:
+        print(f"关联分支 {branch}，未创建或切换 Git 分支")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    new = commands.add_parser("create")
+    new = argparse.ArgumentParser(add_help=False)
     new.add_argument("slug")
-    new.add_argument("--title", required=True)
+    new.add_argument("--title")
     new.add_argument("--owner", required=True)
-    new.add_argument("--modules", required=True)
+    new.add_argument("--modules")
     new.add_argument("--issue", type=int)
     new.add_argument("--branch")
     new.add_argument("--base", default="main", help="本地基线分支，默认 main")
+    new.add_argument("--kind", choices=["feat", "fix", "refactor", "docs", "test", "chore"], default="feat")
+    new.add_argument("--size", choices=["small", "medium", "large"], default="small")
+    start = commands.add_parser("start", parents=[new], help="同步 main 并创建独立工作树")
+    start.set_defaults(preview=False, check_base=False)
+    start.add_argument("--redis-range", default="3-15")
+    start.add_argument("--no-config", action="store_true")
+    finish = commands.add_parser("finish", help="移除已合并的干净工作树")
+    finish.add_argument("key")
+    new = commands.add_parser("create", parents=[new])
     mode = new.add_mutually_exclusive_group()
     mode.add_argument("--preview", action="store_true", help="只输出建议分支名，不写入文件")
     mode.add_argument("--check-base", action="store_true", help="登记前核对需求分支、工作区和本地基线")
-    new.add_argument("--kind", choices=["feat", "fix", "refactor", "docs", "test", "chore"], default="feat")
-    new.add_argument("--size", choices=["small", "medium", "large"], default="small")
     commands.add_parser("list")
     commands.add_parser("current")
     args = parser.parse_args()
@@ -125,6 +136,16 @@ def main():
     root = Path(git("rev-parse", "--show-toplevel")) / "specs" / "changes"
     if not root.is_dir() or root.is_symlink() or root.parent.is_symlink():
         raise ValueError("请在包含 specs/changes 的 Eta 工作树运行")
+    if args.command == "start":
+        args.title = args.title or args.slug
+        args.modules = args.modules or args.slug
+    if args.command == "create" and (not args.title or not args.modules):
+        parser.error("create 需要 --title 和 --modules")
+    if args.command in ("start", "finish"):
+        sys.dont_write_bytecode = True
+        from worktrees import manage
+        manage(root.parent.parent, args, git, create, read_record)
+        return
     records = {p: read_record(p) for p in sorted(root.glob("*/readme.md"))
                if p.parent.name != "archive"}
     if args.command == "create":

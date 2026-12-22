@@ -5,7 +5,7 @@ description: 在 Eta 中创建、定位、交接和归档 specs/changes 独立�
 
 # 管理独立需求
 
-先看[使用说明](../../../specs/changes/readme.md)。定位和登记用 [change.py](scripts/change.py)，执行各阶段用 [eta-workflow](../eta-workflow/SKILL.md)。脚本只读本地 Git 信息，创建时只写新目录。
+先看[使用说明](../../../specs/changes/readme.md)。定位和登记用 [change.py](scripts/change.py)，执行各阶段用 [eta-workflow](../eta-workflow/SKILL.md)。list 和 current 只读。create 只登记需求。start 和 finish 会同步主仓库并管理独立工作树。
 
 ## 定位
 
@@ -19,10 +19,10 @@ uv run --no-project --python "$(pyenv which python)" --no-python-downloads .agen
 
 ## 新需求起点
 
-1. 确认用户要新开需求，查已有记录、Issue 和工作树。已有分支与需求时直接接续。运行 `git status --short --branch` 和 `git worktree list`。有未提交或未跟踪内容时保留现场，不自动 stash、提交、丢弃或带到新分支。
-2. 在干净工作树中执行 `git switch main`，再执行 `git pull --ff-only origin main`。确认 HEAD 与最新 origin/main 一致。若 main 被其他工作树占用，协调在该工作树同步，再从已核实的 main 创建独立 worktree。不要强制切换他人分支。
-3. 分叉、仅本地领先、网络失败或基线不明确时停止创建，说明差异并核对处理方式。允许重试同一远端，无法核实最新提交时由维护者决定是否沿用本地版本。已确认依赖其他需求时从指定分支起步，传 `--base` 并记录依赖和合并顺序。
-4. 按[命令示例](../../../specs/changes/readme.md#创建需求)确定编号，用 `create --preview` 预览分支名。先创建独立分支，确认成功后用同一名称和 `--check-base` 登记，最后用 `current` 复核。检查只读本地引用，不能替代远端同步。
+1. 核对当前任务、GitHub Issue、`git status -sb` 和 `git worktree list`。接续已有需求时在原工作树中核对 current，避免切换其他会话的分支。保留已有修改和未跟踪文件。
+2. 在干净的主仓库 main 按[使用说明](../../../specs/changes/readme.md#创建需求)运行 `eta_change start <slug> --owner <负责人>`。有 Issue 时传 --issue。纯文档可用 --no-config。工具串行管理主仓库，先执行 git pull --ff-only origin main，再创建同级独立工作树、配置和需求记录。网络故障、分叉或领先时核对基线，未经确认不改用旧提交。依赖其他需求时传 --base 并记录依赖与合并顺序。
+3. 告知用户新工作树的绝对路径、分支和编号。在该目录开启独立会话，核对当前路径、分支和 current 后才开发。若当前工具能操作新工作树且用户要求继续，显式指定工作目录，禁止退回主仓库修改。配置仅用于本地测试，检查分配范围及外部服务占用。
+4. 维护者确认合并并授权清理后，停止目标会话和服务，在主仓库执行 `eta_change finish <完整编号>`。按[清理说明](../../../specs/changes/readme.md#合并后清理)核对拒绝原因，不强制移除，不删除分支或清空共享资源。
 
 ## 创建和交接
 
@@ -36,5 +36,5 @@ uv run --no-project --python "$(pyenv which python)" --no-python-downloads .agen
 修改工具后从仓库根执行[临时工作树测试](scripts/test_change.py)。用例仅在临时目录内创建 Git 提交和分支。
 
 ```sh
-uv run --no-project --python "$(pyenv which python)" --no-python-downloads .agents/skills/eta-change-management/scripts/test_change.py -v
+uv run --no-project --python "$(pyenv which python)" --no-python-downloads --with pyyaml==6.0.3 python .agents/skills/eta-change-management/scripts/test_change.py -v
 ```
