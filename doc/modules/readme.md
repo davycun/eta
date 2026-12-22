@@ -4,7 +4,7 @@
 
 模块首页说明使用场景与调用方式。遇到标准实体操作时，结合模块字段和通用接口参考阅读。
 
-编写或更新模块文档请遵循[模块文档规范](../../AGENTS.md#621-模块文档样板)。统一参考 File 的[分步指南](file/readme.md)、[接口参考](file/api.md)、[前端示例](file/examples.md)和 [Go 集成](file/development.md)。
+编写或更新模块文档请遵循[模块文档规范](../../.agents/skills/eta-doc-writing/references/module-structure.md)。统一参考 File 的[分步指南](file/readme.md)、[接口参考](file/api.md)、[前端示例](file/examples.md)和 [Go 集成](file/development.md)。
 
 | 模块 | 使用场景 | 专题 |
 | --- | --- | --- |

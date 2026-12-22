@@ -135,7 +135,7 @@ ETA_STORAGE_LIVE=yes uv run --no-project --no-cache --python "$(pyenv which pyth
 
 ### 2026-12-22 · File 接口文档验收
 
-- [接口参考](../../doc/modules/file/api.md)按 AGENTS.md 第 6 章覆盖五个上传操作及 GET、HEAD 代理取流。已同步 OpenAPI 3.0.3、模块索引、上传指南与 eta-file Skill。
+- [接口参考](../../doc/modules/file/api.md)按[模块文档规范](../../.agents/skills/eta-doc-writing/SKILL.md)覆盖五个上传操作及 GET、HEAD 代理取流。已同步 OpenAPI 3.0.3、模块索引、上传指南与 eta-file Skill。
 - `go test ./pkg/module/file -run 'Test(FileMigration|DirectUploadHTTP|DirectMultipartHTTP|Content|AppIsolation|UnavailableRedis|UploadPermission|DriveUploadHTTP|ContractAttachmentAccess)$' -count=1` 通过。覆盖登录拒绝、任务隔离、分片合并、内容读取、业务授权和跨 APP 场景。
 - `./openapi/build.sh` 与 `./openapi/build.sh --check` 通过。全量 36 项操作，File 专用接口的 12 个请求和响应示例通过 Schema 校验。curl 片段通过 bash -n，文档和临时安装的 Codex、Claude Code Skill 链接及锚点检查通过。
 - 未对公网执行 curl。HEAD 范围请求、416 及所有存储故障的 HTTP 映射尚未逐项实测。
