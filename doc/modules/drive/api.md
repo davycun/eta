@@ -1552,4 +1552,4 @@ curl --fail-with-body -X POST "$ETA_BASE_URL/drive/delete_by_filters" \
 
 [路由及绑定](../../../pkg/module/drive/http.go) · [目录测试](../../../pkg/module/drive/routes_test.go) · [上传与访问测试](../../../pkg/module/file/drive_test.go) · [删除测试](../../../pkg/module/drive/delete_test.go) · [模拟合同测试](../../../pkg/module/file/contract_test.go)
 
-已验证指核心路径通过 HTTP 或服务层集成测试。示例中的时间和标识已替换。跨 APP HTTP、外部存储故障、提交不确定和审计失败未逐项注入，相关错误依据处理器说明。
+已验证指核心路径通过 HTTP 或服务层集成测试。示例中的时间和标识已替换。[跨 APP 与故障测试](../../../pkg/module/file/drive_isolation_test.go)验证两个 APP 使用同一用户时的请求隔离、上传事务回滚、重试和失败审计。外部存储故障、提交不确定和审计存储自身不可用未逐项注入，相关错误依据处理器说明。

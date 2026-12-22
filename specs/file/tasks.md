@@ -13,8 +13,9 @@
 - [x] 通过 setting 支持多实例及旧配置解析，验证切换默认实例、重新解析配置及独立实例间的文件隔离。
 - [x] 验证大文件内存占用、取消、路径边界及后台任务调用，逐步迁移 StoreSvc。
 
-- [ ] 使用隔离环境验证真实 MinIO 和 OSS 的上传、下载、签名、删除及服务端错误映射。
-- [ ] 在独立测试 APP 中验证 setting 更新与缓存失效、跨 APP 配置隔离及原 HTTP 路由端到端行为。
+- [x] 使用 Silo（MinIO 分支）和阿里云 OSS 验证上传、代理下载、签名直连、到期拒绝、删除及对象不存在的错误映射。
+- [x] 使用 APP 库的 Setting 服务验证缓存失效、同名实例隔离与旧版 Local 存储 HTTP 路由。
+- [x] 核对通用 /setting 双写与新进程读取行为，按维护者确认保留现有策略。
 
 ## File 基础能力
 
@@ -32,7 +33,8 @@
 - [x] 实现[受控下载](design.md#文件下载与预览授权)，验证默认 300 秒、自定义有效期、并发复用、到期拒绝及请求参数不能替换文件或 APP。
 - [x] 使用两个 APP 上下文和独立 PostgreSQL schema 验证隔离、相同 ID 的不同内容和各自有效期，直接测量 Redis 剩余 TTL，验证访问不续期。
 - [x] 验证 Redis 客户端缺失或失效时拒绝签发及取流、查询串移除、仅凭登录身份不能取流、Auto 签发执行失败不回退。
-- [ ] 联调旧存储 HTTP 入口与私有实例隔离、真实存储签名到期和外部日志脱敏。
+- [x] 验证 Silo 和 OSS 的真实存储签名到期。
+- [ ] 验证外部日志脱敏。
 
 ## 分片与续传
 
@@ -75,7 +77,6 @@
 - 在独立测试 schema 中模拟到期，用并发扫描验证写入中清理和过期拒绝。确认回收完成记录不删除物理文件。直接调用回收函数，未等待定时器的十分钟周期。
 - 执行 `go test ./pkg/common/storage ./pkg/module/storage -count=1`，两包通过。使用 Node 执行 [JavaScript 示例](api.md#分片调用示例)，以缩小的 Blob 验证只补传第 9–13 片、最后一片长度和峰值并发 3。
 - 尚未通过真实 OSS、MinIO、浏览器断网和多台 Eta 联调。超大量分片时的 JSON 更新与合并期间数据库连接占用仍需压测。
-
 
 ### 2026-12-21 · 故障补偿与 APP 隔离
 
@@ -138,3 +139,29 @@ ETA_STORAGE_LIVE=yes uv run --no-project --no-cache --python "$(pyenv which pyth
 - `go test ./pkg/module/file -run 'Test(FileMigration|DirectUploadHTTP|DirectMultipartHTTP|Content|AppIsolation|UnavailableRedis|UploadPermission|DriveUploadHTTP|ContractAttachmentAccess)$' -count=1` 通过。覆盖登录拒绝、任务隔离、分片合并、内容读取、业务授权和跨 APP 场景。
 - `./openapi/build.sh` 与 `./openapi/build.sh --check` 通过。全量 36 项操作，File 专用接口的 12 个请求和响应示例通过 Schema 校验。curl 片段通过 bash -n，文档和临时安装的 Codex、Claude Code Skill 链接及锚点检查通过。
 - 未对公网执行 curl。HEAD 范围请求、416 及所有存储故障的 HTTP 映射尚未逐项实测。
+
+### 2026-12-22 · Drive 调用 File 的上传异常验证
+
+- [异常测试](../../pkg/module/file/drive_isolation_test.go)覆盖跨 APP 分片任务隔离、上传记录写入失败后的回滚和重试、过期清理及 HTTP 请求体提前结束和取消。验证清理不会误删仍在使用的文件。见 [Drive 回归记录](../drive/tasks.md#验证记录)。
+- `go test ./pkg/module/file -race -run 'TestDriveUploadInterruptedHTTP|TestDriveAppHTTP|TestMultipartLarge|TestMultipartIntegrity|TestExpiredUpload|TestMultipart$' -count=1` 通过，包含 62 MiB 分片上传。真实网络断开及提交结果未知后的核对仍待验证。
+- 复查已有 OSS 测试对象，删除仍返回 AccessDenied。未新增对象，待测试前缀获得删除权限后复验原生 SDK 上传与清理。
+
+### 2026-12-22 · OSS 凭据更新后复验
+
+- 先核对上轮遗留对象的键、大小和测试内容标记，删除后确认对象不存在。未将凭据、签名 URL 或实际存储地址写入仓库。
+- [真实存储测试](../../pkg/module/file/storage_live_test.go)使用本地环境变量，通过 minio-go 访问 Silo，通过阿里云 OSS Go SDK V2 访问 OSS。两端均通过 File 上传、Stat、代理读取、直连与自动模式下载、删除及删除后 Stat 返回文件不存在的验证。
+- 对同一对象签发 3 秒有效的 URL，首次 GET 返回 200，等待 5 秒后用原地址再次 GET 返回 403。两端完成清理。这轮使用小文件，未验证云端大文件分片。
+
+在已配置本地测试数据库、Redis 和专用存储的环境按需执行。测试会在 `eta-live/` 下创建随机对象并在结束时删除。
+
+```bash
+uv run --no-project --no-cache --python "$(pyenv which python)" --no-python-downloads --env-file .local/.env env ETA_STORAGE_LIVE=yes go test ./pkg/module/file -run '^TestStorageLive$' -count=1 -v
+```
+
+### 2026-12-22 · 配置切换和旧版 Storage 入口
+
+- [配置集成测试](../../pkg/module/file/storage_config_test.go)复用本地 PostgreSQL、Redis、临时 APP schema 与独立 Local 目录。通过指定 APP 库的 Setting 服务创建、修改和删除配置，验证缓存刷新和默认值回退。两个 APP 使用同名实例时路径各自独立。默认实例切换后新上传使用新实例，旧文件通过代理从原实例读取。
+- 通过 Gin 和 http_tes 调用旧版预签名、PUT、GET、HEAD、列表及删除接口。独立目录下同名键在旧入口初次访问返回 404，写入及删除旧目录的对象后，File 私有对象仍可按原内容读取。此结论依赖目录分离，不覆盖共用根目录、重叠前缀或外部网关。
+- `go test ./pkg/module/file -race -run 'TestStorageConfigHTTP|TestDriveAppHTTP' -count=2` 连续两轮通过。
+- 单独验证通用 HTTP 写入时发现 [Setting 注册](../../pkg/eta/datin/entity_config.go)使用 LocatedAll，[通用控制器](../../pkg/core/controller/controller.go)依次写 APP 库和平台库。删除 APP 配置后，另一测试进程仍从平台库读取了本次临时配置。已核实并清理测试记录。上面的服务层用例不覆盖通用接口的双写行为。维护者确认保留现有双写和回退逻辑。没有 APP 级覆盖时可能读到平台配置。部署时需逐个核对 APP 的实际存储目录或对象前缀，避免与其他 APP 及旧入口共用私有空间。
+- 六包回归通过。执行 `go test -p 1 ./pkg/common/storage ./pkg/module/storage ./pkg/module/drive ./pkg/module/file ./pkg/module/setting ./pkg/module/authorize/auth -count=1`。

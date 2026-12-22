@@ -18,11 +18,12 @@ import (
 
 func InitModule() {
 	group := global.GetGin().Group("/drive")
-	group.POST("/upload", func(g *gin.Context) { result, err := uploadStream(g, false); respond(g, result, err) })
-	group.POST("/upload/init", handle(initUpload))
-	group.POST("/upload/part", func(g *gin.Context) { result, err := uploadStream(g, true); respond(g, result, err) })
-	group.POST("/upload/progress", handle(taskStatus(false)))
-	group.POST("/upload/complete", handle(taskStatus(true)))
+	uploads := group.Group("/upload", auditUploadFailure)
+	uploads.POST("", func(g *gin.Context) { result, err := uploadStream(g, false); respond(g, result, err) })
+	uploads.POST("/init", handle(initUpload))
+	uploads.POST("/part", func(g *gin.Context) { result, err := uploadStream(g, true); respond(g, result, err) })
+	uploads.POST("/progress", handle(taskStatus(false)))
+	uploads.POST("/complete", handle(taskStatus(true)))
 	group.POST("/delete", handle(postDelete))
 	group.POST("/delete_by_filters", handle(postDeleteFiltered))
 	group.POST("/copy", handle(postCopy))

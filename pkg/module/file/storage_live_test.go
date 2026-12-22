@@ -121,7 +121,22 @@ func TestStorageLive(t *testing.T) {
 				require.Equal(t, 200, resp.StatusCode)
 				require.Equal(t, body, string(data))
 			}
-			t.Log("upload, stat, proxy, direct and auto verified")
+			// Use the same URL before and after expiry, while the object still exists.
+			signer, ok := driver.(storage.ReadPresigner)
+			require.True(t, ok)
+			signed, err := signer.PresignRead(t.Context(), key, 3*time.Second)
+			checkLive(t, "short signature", err)
+			client := http.Client{Timeout: 15 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+			for _, want := range []int{http.StatusOK, http.StatusForbidden} {
+				if want == http.StatusForbidden {
+					time.Sleep(5 * time.Second)
+				}
+				resp, err := client.Get(signed)
+				checkLive(t, "expiry GET", err)
+				resp.Body.Close()
+				require.Equal(t, want, resp.StatusCode)
+			}
+			t.Log("upload, stat, proxy, direct, auto and expiry verified")
 		})
 	}
 }

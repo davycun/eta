@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/davycun/eta/pkg/common/ctx"
+	"github.com/davycun/eta/pkg/common/logger"
 	"github.com/davycun/eta/pkg/module/authorize/auth"
 	"github.com/davycun/eta/pkg/module/file"
 	"github.com/gin-gonic/gin"
@@ -27,6 +28,32 @@ type uploadResult struct {
 	DriveID string `json:"drive_id,omitempty"`
 }
 
+const uploadAuditTarget = "eta.drive.upload.auditTarget"
+
+// File owns the outer transaction. Record failed HTTP attempts only after
+// it returns, so a rollback cannot also discard the failure audit.
+func auditUploadFailure(g *gin.Context) {
+	g.Next()
+	if g.Writer.Status() < 400 {
+		return
+	}
+	c := ctx.GetContext(g)
+	if !c.GetContextIsManager() {
+		return
+	}
+	db, err := appDB(c)
+	if err != nil {
+		return
+	}
+	var ids []string
+	if id := c.GetString(uploadAuditTarget); id != "" {
+		ids = []string{id}
+	}
+	if err = writeAudit(c, db, "upload", "", ids, "failure"); err != nil {
+		logger.Errorf("Drive upload failure audit unavailable: %T", err)
+	}
+}
+
 func writable(c *ctx.Context, parent string) (*gorm.DB, error) {
 	db, err := appDB(c)
 	if err != nil {
@@ -39,6 +66,9 @@ func writable(c *ctx.Context, parent string) (*gorm.DB, error) {
 	if err != nil {
 		return nil, err
 	}
+	if c.GetContextIsManager() {
+		c.Set(uploadAuditTarget, d.ID)
+	}
 	if d.Type != Folder {
 		return nil, ErrDenied
 	}
@@ -47,42 +77,44 @@ func writable(c *ctx.Context, parent string) (*gorm.DB, error) {
 
 // Re-check the destination at commit, after potentially slow streaming.
 func attach(c *ctx.Context, parent, name, task, source string, result *uploadResult) file.Binding {
-	return func(tx *gorm.DB, id string) error {
+	return func(db *gorm.DB, id string) error {
 		targets := []string{parent}
-		return audited(c, tx, "upload", &targets, func(db *gorm.DB) error {
-			if _, err := destination(c, db, parent); err != nil {
-				return err
-			}
-			if source != "" {
-				d, err := lookup(db, source)
-				if err != nil {
-					return err
-				}
-				if !d.validFile() || *d.FileID != id {
-					return ErrDenied
-				}
-				if err = check(c, db, d, auth.UsageWithRead); err != nil {
-					return err
-				}
-				targets = append(targets, d.ID)
-			}
-			chosen, err := availableName(db, parent, "", name, File)
+
+		if _, err := destination(c, db, parent); err != nil {
+			return err
+		}
+		if source != "" {
+			d, err := lookup(db, source)
 			if err != nil {
 				return err
 			}
-			d := Drive{ParentID: parent, Name: chosen, Type: File, FileID: &id}
-			if task != "" {
-				d.UploadTaskID = &task
+			if !d.validFile() || *d.FileID != id {
+				return ErrDenied
 			}
-			d.CreatorId = c.GetContextUserId()
-			d.UpdaterId = d.CreatorId
-			if err = db.Create(&d).Error; err != nil {
+			if err = check(c, db, d, auth.UsageWithRead); err != nil {
 				return err
 			}
 			targets = append(targets, d.ID)
-			result.DriveID, result.Name = d.ID, d.Name
-			return nil
-		})
+		}
+		chosen, err := availableName(db, parent, "", name, File)
+		if err != nil {
+			return err
+		}
+		d := Drive{ParentID: parent, Name: chosen, Type: File, FileID: &id}
+		if task != "" {
+			d.UploadTaskID = &task
+		}
+		d.CreatorId = c.GetContextUserId()
+		d.UpdaterId = d.CreatorId
+		if err = db.Create(&d).Error; err != nil {
+			return err
+		}
+		targets = append(targets, d.ID)
+		result.DriveID, result.Name = d.ID, d.Name
+		if c.GetContextIsManager() {
+			return writeAudit(c, db, "upload", "", targets, "success")
+		}
+		return nil
 	}
 }
 
