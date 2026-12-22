@@ -10,7 +10,7 @@ description: 为 Eta 编写、运行或排查 Go 单元测试和 http_tes 集成
 - 纯函数、参数边界、驱动或错误转换读[单元测试](references/unit-test.md)。
 - 路由、绑定、中间件、真实读写、事务、权限和 Hook 优先读 [http_tes 集成测试](references/http-test.md)。使用已有本地配置和服务，不重建或重置维护者的环境。
 
-多个工作树共享服务时使用不同测试数据、APP 或 schema 及独立缓存键。涉及相同迁移时协调执行时段，-p 1 只约束本次 go test。不可清理其他需求的数据。
+[独立工作树](../../../specs/changes/readme.md#测试环境)使用各自生成的 .local/config_local.yml。先核对 schema、Redis DB、端口和环境变量覆盖。不要把主仓库配置直接复制或链接过来。不同克隆使用互不重叠的 Redis 范围。数据库级迁移仍需协调执行时段，-p 1 只约束本次 go test。不可清理其他需求的数据。
 
 执行与排查见[运行说明](references/running.md)。先跑目标用例，再覆盖受影响包与调用方。使用 `-count=1`，共享数据库时用 `-p 1`，并发逻辑按需加 `-race`。
 
