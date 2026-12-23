@@ -33,7 +33,7 @@ eta_change start api-notes --owner bob --kind docs --no-config
 1. `start` 只在干净的主仓库 main 上运行。获取本仓库管理锁后执行 `git pull --ff-only origin main`，核对本地与远端跟踪提交。若主仓库还在其他分支，先确认工作已保存且无人使用，再由维护者切到 main。遇到分叉、网络故障或本地领先时停止核对。繁忙时稍后重试，不要删除锁文件。
 2. 使用 `--issue 123` 时生成 `feat/123-workflow` 和 `../eta-worktrees/123-workflow/`。无 Issue 时使用本地日期、短名称和六位随机十六进制后缀。后补 Issue 时保留原编号。未传标题或模块时先用短名称，可在登记页细化。类型可选 feat、fix、refactor、docs、test、chore。指定依赖时传 `--base feat/上游编号`，先核实该本地分支提交并记录合并顺序。
 3. 在输出的目录中打开新 Codex 或 Claude Code 会话。核对 `pwd`、`git status -sb` 和 `eta_change current`。会话必须能写入该目录，切换 shell 路径不会改变工具的权限或上下文。只在该目录开发、测试、暂存、提交和推送。不要让其他会话同时修改它。
-4. 填写独立的 `specs/changes/<编号>/readme.md`。small 默认单页，medium 增加 design.md 和 tasks.md，large 再加 requirements.md。保留编号、Issue、状态、负责人、分支、基线分支、基线提交字段及全角冒号。不要记录凭据。
+4. 填写独立的 `specs/changes/<编号>/readme.md`。所有规模先生成入口和 requirements.md 草稿，后续按[阶段命令](#阶段命令)生成其余文档。保留编号、Issue、状态、负责人、分支、基线分支、基线提交字段及全角冒号。不要记录凭据。
 5. 若创建过程中出错，先查 `git worktree list` 和输出目录。工具不会强制回滚已创建的工作树或分支。已有分支需要补登记时在相应工作树执行下方手动流程的登记步骤。
 
 ### 测试环境
@@ -79,6 +79,36 @@ eta_change current
 
 `--check-base` 只核对本地起点、分支和工作区。补登记已有开发提交的分支时，省略该选项并核实共同祖先是否仍为原始起点。无 Issue 时登记必须传回预览得到的同一分支名。
 
+## 阶段命令
+
+在需求工作树中运行 `eta_change current`，核对入口和当前状态。每次只执行当前满足条件的一步。以下示例假设某个需求涉及接口，确认摘要需要根据用户对当前版本的明确回复填写。
+
+| 时机 | 操作 | 结果 |
+| --- | --- | --- |
+| 已调研现状，与用户讨论并写好 PRD | `eta_change phase requirements_review` | 展示 PRD，等待用户确认 |
+| 用户已确认需求 | `eta_change phase planning --confirmed "用户确认首版范围和验收标准"` | 记录确认并生成 plan.md |
+| 已列出各阶段任务与交付清单 | `eta_change phase plan_review` | 展示计划，等待用户确认 |
+| 用户已确认计划 | `eta_change phase designing --confirmed "用户确认实施步骤和交付物" --topic api` | 记录确认并按需生成技术专题 |
+| 设计完成 | `eta_change phase developing` | 实施并编写测试 |
+| 开发完成 | `eta_change phase testing` | 执行测试和回归，记录实测结果 |
+| 通过验证 | `eta_change phase documenting` | 按影响更新 doc、OpenAPI、skills 和索引 |
+| 交付物与验收证据齐备 | `eta_change phase review` | 汇报结果，等待评审或合并 |
+
+`phase` 只操作当前分支唯一匹配的记录。它检查阶段顺序、空白或未修改的 PRD 和计划模板，以及确认摘要是否提供。用户授权和内容质量需要人工或会话核实。切换后同步入口的当前进度、下一步和阻塞条件。不要把命令示例当成已获得的确认。
+
+| 文件 | 生成时机与用途 |
+| --- | --- |
+| readme.md | 登记时生成，保存编号、分支、基线、规模、导航和接续点 |
+| requirements.md | 登记时生成草稿。按 FR-001 等编号列出场景、规则、边界与验收条件 |
+| plan.md | 需求确认后生成。T001 等任务对应 FR，记录进度、依赖、验证与交付，不再另建 tasks.md |
+| design.md | medium 和 large 进入设计时生成。small 按需。可用 Mermaid 说明架构和调用链 |
+| database.md、api.md | 需要建模、迁移或接口调整时选择，记录设计依据和约束 |
+| testing.md | large 进入测试时生成。其他规模按需选择，也可直接记录在计划里 |
+
+进入 designing、developing、testing 时可重复指定 `--topic design`、`--topic database`、`--topic api`、`--topic testing`。已存在的专题保留原内容。仅链接已生成文件。小需求可在 plan.md 内记录简短设计、测试结果及无需正式文档的理由。
+
+需求被退回或范围变化时执行 `eta_change phase draft`，重新确认需求与计划。仅计划退回或重大调整时执行 `eta_change phase planning`，修订后再次提交计划确认。退回保留旧文件和确认历史，注明失效内容。验证发现缺陷可回 developing 修复。
+
 ## 恢复和交接
 
 - 用户明确指定的需求优先，其次是当前会话的任务，再用 `eta_change current` 按当前 Git 工作树的完整分支名精确匹配。只在唯一匹配时输出入口路径。不以负责人、文件更新时间、分支片段或总计划决定当前任务。
@@ -91,16 +121,20 @@ eta_change current
 | 状态 | 含义 |
 | --- | --- |
 | draft | 正在讨论需求，尚有范围或方案待确认 |
-| ready | 已明确范围和验收条件，可以实施 |
-| developing | 正在实施 |
-| testing | 验收和回归中 |
+| requirements_review | 等待用户确认 PRD |
+| planning | 需求已确认，编写实施计划 |
+| plan_review | 等待用户确认实施计划 |
+| designing | 计划已确认，按需设计 |
+| developing | 开发并编写测试 |
+| testing | 执行测试、验证和回归 |
+| documenting | 验证后更新正式资料 |
 | review | 等待评审或合并 |
 | blocked | 记录阻塞原因和恢复条件，继续不受影响的工作 |
 | paused | 暂停，保留接续点，明确恢复后再推进 |
 | done | 验收完成且已核实合并 |
 | cancelled | 已确认取消，保留原因和遗留影响 |
 
-状态按实际进展手工维护。评审退回可恢复 developing。接续工具能定位草案、评审、暂停或阻塞中的需求，但定位不授予实施、合并或发布权限。
+日常推进使用 phase。暂停、阻塞、恢复及终态手工记录，暂停时写明原阶段，恢复时回到该阶段。旧记录含 ready 或 tasks.md 时继续沿用原流程，不强制迁移。接续工具能定位草案、评审、暂停或阻塞中的需求，但定位不授予实施、合并或发布权限。
 
 若两个需求都修改通用服务、注册器、同一迁移或 OpenAPI 生成源，在各自入口记录依赖和影响，约定合并顺序。整合最新基线后重新生成产物并回归双方场景。多工作树共享 PostgreSQL、Redis 时隔离测试数据和缓存，涉及相同迁移时协调串行执行。单个进程的 go test -p 1 无法协调另一位开发者的进程。
 

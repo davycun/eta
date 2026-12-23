@@ -16,15 +16,16 @@ description: 接续 Eta 仓库开发计划，处理“继续上次任务”、�
 
 ## 按当前阶段推进
 
-| 需要解决的问题 | 本阶段动作 | 转入下一阶段的依据 |
-| --- | --- | --- |
-| 业务边界未定 | 按 [需求规范](../eta-spec-writing/SKILL.md) 区分确认项和提议 | 已有可验证的目标，用户授权实施 |
-| 需要代码 | 通过 [模块开发](../eta-module-dev/SKILL.md) 定位最小改动，在 [测试](../eta-testing/SKILL.md) 中覆盖原行为和新行为 | 目标用例和受影响调用方已检查 |
-| 公开行为有变化 | 按影响选择 [文档](../eta-doc-writing/SKILL.md)、[契约](../eta-openapi/SKILL.md)、[下游 Skill](../eta-skill-writing/SKILL.md) | 使用者能按同一契约调用 |
-| 准备交付 | 对照验收场景，有需要时做[专项审查](../eta-code-review/SKILL.md) | 结果可复核，未验证项单独列出 |
+按[阶段命令](../../../specs/changes/readme.md#阶段命令)更新独立需求。先读入口和当前阶段材料，旧版需求保留原计划与任务记录。
 
-只进入任务涉及的阶段。讨论、评审和已暂缓的事项不自动转为编码或发布。某项受阻时继续不依赖它的已授权工作。
+1. **需求分析**。调研现有实现，向用户说明理解、依据、可选方案、风险和建议，逐项讨论。按[需求规范](../eta-spec-writing/SKILL.md)完善 requirements.md。此时只做调研和需求记录。
+2. **需求确认**。进入 requirements_review，给出 PRD 链接、范围、验收标准及未决项，请用户核对并等待。用户要求修改时回 draft。只有用户确认当前 PRD 后才能进入 planning。
+3. **制定计划**。在 plan.md 拆分与 FR 关联的任务、依赖、验收方式和交付物。进入 plan_review，展示计划并等待用户确认。调整计划回 planning。计划确认前不写实现、不生成技术专题。
+4. **自主实施**。计划确认后进入 designing。按实际影响输出专题，小需求可直接在计划中简述方案。进入 developing 后按[开发规范](../eta-module-dev/SKILL.md)实施并同步编写测试。进入 testing 后按[测试规范](../eta-testing/SKILL.md)运行、修复、回归，按证据勾选任务。一般实现细节无需反复确认。
+5. **交付**。验证后进入 documenting，按影响更新[正式说明](../eta-doc-writing/SKILL.md)、[OpenAPI](../eta-openapi/SKILL.md)和[外部 Skill](../eta-skill-writing/SKILL.md)，检查示例和导航。按[审查规范](../eta-code-review/SKILL.md)逐项核对，进入 review，报告变更、验证结果、未覆盖项及风险。提交、推送和合并沿用实际授权。
 
-## 留下接续点
+## 变更与接续
 
-在本需求的 readme.md 更新状态、当前接续点和下一步，详细验证记录可放同目录 tasks.md。保留实际命令、环境、结果和缺口。阶段或跨需求依赖变化才同步路线图。合并后核实状态再归档。
+- 范围、验收标准、权限或数据归属发生实质变化，回 draft 并重新确认 PRD 和计划。仅实施计划实质变化时回 planning 重新确认计划。保留历史结论与原稿，注明被替代的决定。单纯修正错误可回 developing 再验证。
+- 每次切换阶段后更新 readme.md 的进展、下一步、阻塞和恢复条件。计划记录任务状态，测试证据放 plan.md 或 testing.md。仅跨需求里程碑变化才更新路线图。
+- blocked 和 paused 记录原阶段。恢复时回到原阶段，仍待确认的内容继续等待。确认已合并才标 done，归档另行处理。
