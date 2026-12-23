@@ -29,6 +29,12 @@ func (s *DefaultService) Create(args *dto.Param, result *dto.Result) error {
 		}).
 		Call(func(cl *caller.Caller) error {
 			cfg.CurDB = cfg.CurDB.Create(args.Data)
+			if cfg.CurDB.Error != nil {
+				// 仅标记本次导入的目标 INSERT，排除权限、嵌套服务和 After Hook 错误。
+				if target, ok := cfg.OriginDB.Get(importTargetKey); ok && target == args && isImportDataError(cfg.CurDB.Error) {
+					return &importDataError{cfg.CurDB.Error}
+				}
+			}
 			return cfg.CurDB.Error
 		}).
 		Call(func(cl *caller.Caller) error {

@@ -16,6 +16,7 @@ import (
 	"github.com/davycun/eta/pkg/common/ctx"
 	"github.com/davycun/eta/pkg/common/global"
 	"github.com/davycun/eta/pkg/common/storage"
+	"github.com/davycun/eta/pkg/core/service"
 	"github.com/davycun/eta/pkg/module/app"
 	"github.com/gin-gonic/gin"
 	"github.com/redis/go-redis/v9"
@@ -133,6 +134,7 @@ func proxyAccess(rc context.Context, client *redis.Client, g grant, base string,
 }
 
 func InitModule() {
+	service.RegisterImportSource(openImport)
 	registerUploads(global.GetGin())
 	global.GetGin().GET(ContentPath, content)
 	global.GetGin().HEAD(ContentPath, content)
@@ -208,4 +210,15 @@ func serveContent(c *gin.Context, client *redis.Client) {
 	if c.Request.Method == http.MethodGet {
 		_, _ = io.Copy(c.Writer, r)
 	}
+}
+
+func openImport(c *ctx.Context, id string) (io.ReadCloser, error) {
+	if err := CheckUploadPermission(c, []string{id}); err != nil {
+		return nil, err
+	}
+	f, d, err := load(c.GetAppGorm(), id)
+	if err != nil {
+		return nil, err
+	}
+	return d.Open(requestContext(c), f.StoragePath)
 }

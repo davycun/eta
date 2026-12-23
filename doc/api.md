@@ -17,7 +17,8 @@
 | /update_by_filters | filters 指定范围，data 是单个对象 |
 | /delete_by_filters | filters 指定范围 |
 | /aggregate、/partition | 分组统计与窗口计算，见[统计查询](stats.md) |
-| /import、/export | 预留入口，详见[任务与导入导出](modules/task/readme.md) |
+| /import | [异步新增与失败行查询](api/import.md) |
+| /export | 预留入口 |
 
 ## 分页与复合过滤
 

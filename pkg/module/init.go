@@ -1,6 +1,8 @@
 package module
 
 import (
+	"github.com/davycun/eta/pkg/common/global"
+	"github.com/davycun/eta/pkg/core/controller"
 	"github.com/davycun/eta/pkg/module/app/app_srv"
 	"github.com/davycun/eta/pkg/module/authorize"
 	"github.com/davycun/eta/pkg/module/authorize/role"
@@ -47,6 +49,7 @@ func InitModules() error {
 	sms_srv.InitModule()
 	storage.InitModule()
 	file.InitModule()
+	global.GetGin().POST("/task/import/:id", controller.ImportProgress)
 	drive.InitModule()
 	subscribe.InitModule()
 

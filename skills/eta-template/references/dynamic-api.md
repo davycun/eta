@@ -21,7 +21,7 @@ async function listRecords(api, code) {
 }
 ```
 
-新增用 create，保存后用 detail 回查，编辑用 update。条件修改、删除和条件删除先核对目标范围。统计选择 count、分组或窗口。静态契约不能推断当前 APP 的列定义。默认导入导出仍为预留。
+新增用 create，保存后用 detail 回查，编辑用 update。条件修改、删除和条件删除先核对目标范围。统计选择 count、分组或窗口。静态契约不能推断当前 APP 的列定义。导入按当前模板校验表头，导出仍为预留。
 
 ## 条件写入与统计
 

@@ -166,7 +166,7 @@ node "$SCRIPT" verify repairs
 - [eta-reload](eta-reload/SKILL.md)　数据库到 Elasticsearch 的同步
 - [eta-cache](eta-cache/SKILL.md)　缓存管理
 - [eta-optlog](eta-optlog/SKILL.md)　操作日志
-- [eta-task](eta-task/SKILL.md)　任务记录与导入导出边界
+- [eta-task](eta-task/SKILL.md)　异步导入与任务进度
 
 ## 本地验证
 

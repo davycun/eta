@@ -68,7 +68,7 @@ Eta 是基于 Gin 与 GORM 的 Go Web 应用框架。它把用户、应用和权
 | [批量解析名称](modules/namer/readme.md) | 批量将 ID 转为显示名称 |
 | [组合事务](modules/integration/readme.md) | 多实体请求与顺序执行 |
 | [操作日志](modules/optlog/readme.md) | 按请求或操作者查日志 |
-| [任务记录与导入导出边界](modules/task/readme.md) | 任务字段与尚未实现的默认处理器 |
+| [任务记录与导入导出边界](modules/task/readme.md) | 异步导入、进度及失败行 |
 
 ### 文件、消息和集成
 
@@ -93,6 +93,6 @@ Eta 是基于 Gin 与 GORM 的 Go Web 应用框架。它把用户、应用和权
 
 ## 当前实现边界
 
-- 默认路由存在 /import、/export，但尚无通用处理逻辑。任务和模板历史的受限路由有独立的处理器映射问题，详见[任务说明](modules/task/readme.md)。
+- 默认支持[异步导入](api/import.md)，导出仍预留。导入进度和失败行查询详见[任务说明](modules/task/readme.md)。
 - WebSocket 模块未加入默认启动清单。短信、存储、外部登录、转发和 Elasticsearch 需要对应的应用或环境配置。
 - 接口示例依据当前仓库代码编写。自定义模块可以改变字段、权限和响应处理，联调时请确认部署版本。
