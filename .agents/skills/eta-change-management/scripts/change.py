@@ -8,8 +8,78 @@ from datetime import date
 from pathlib import Path
 
 ASSETS = Path(__file__).resolve().parents[1] / "assets"
-STATES = {"draft", "ready", "developing", "testing", "review", "blocked",
-          "paused", "done", "cancelled"}
+TRANSITIONS = {
+    "draft": ("requirements_review",),
+    "requirements_review": ("draft", "planning"),
+    "planning": ("draft", "plan_review"),
+    "plan_review": ("draft", "planning", "designing"),
+    "designing": ("draft", "planning", "developing"),
+    "developing": ("draft", "planning", "testing"),
+    "testing": ("draft", "planning", "developing", "documenting"),
+    "documenting": ("draft", "planning", "developing", "review"),
+    "review": ("draft", "planning", "developing", "documenting"),
+}
+TOPICS = {"design": "技术设计", "database": "数据建模", "api": "接口设计", "testing": "测试记录"}
+GATES = {("requirements_review", "planning"): "requirements",
+         ("plan_review", "designing"): "plan"}
+
+
+def phase(path, row, args):
+    old, new = row["状态"], args.state
+    if row["分支"] == "main":
+        raise ValueError("请在独立需求分支上推进")
+    size = row.get("规模")
+    if size not in ("small", "medium", "large"):
+        raise ValueError("旧记录请沿用原流程，迁移前先确认")
+    if new not in TRANSITIONS.get(old, ()):
+        raise ValueError(f"不能从 {old} 进入 {new}")
+    gate = GATES.get((old, new))
+    if gate:
+        if not args.confirmed or not args.confirmed.strip() or len(args.confirmed.splitlines()) != 1:
+            raise ValueError("请先获得用户确认，再用 --confirmed 记录单行确认摘要")
+    elif args.confirmed is not None:
+        raise ValueError("仅通过确认节点时使用 --confirmed")
+    topics = set(args.topic)
+    if topics and new not in ("designing", "developing", "testing"):
+        raise ValueError("仅在计划确认后生成专题")
+    if new == "designing" and size != "small":
+        topics.add("design")
+    if new == "testing" and size == "large":
+        topics.add("testing")
+    docs = {"plan": "实施计划", **TOPICS}
+    entry = path.read_text(encoding="utf-8")
+    if path.is_symlink() or path.parent.is_symlink() or "## 文档导航\n" not in entry:
+        raise ValueError("请核对入口与文档导航")
+    files = {key: path.with_name(key + ".md") for key in ("requirements", *docs)}
+    if any(p.is_symlink() or (p.exists() and not p.is_file()) for p in files.values()):
+        raise ValueError("专题文件不能是链接或目录")
+    required = ["requirements"]
+    if old not in ("draft", "requirements_review") and new != "draft":
+        required.append("plan")
+    for key in required:
+        content = files[key].read_text(encoding="utf-8")
+        if not content.strip() or content.strip() == (ASSETS / files[key].name).read_text(encoding="utf-8").strip():
+            raise ValueError(f"请先完善 {key}.md")
+    if new == "planning":
+        topics.add("plan")
+    for key in sorted(topics):
+        if not files[key].exists():
+            with files[key].open("x", encoding="utf-8") as f:
+                f.write((ASSETS / files[key].name).read_text(encoding="utf-8"))
+    if gate:
+        with files[gate].open("a", encoding="utf-8") as f:
+            f.write(f"\n## 确认记录 · {date.today()}\n\n{args.confirmed.strip()}\n")
+    links = [f"- [{title}]({key}.md)" for key, title in docs.items()
+             if files[key].exists() and f"]({key}.md)" not in entry]
+    if links:
+        entry = entry.replace("## 文档导航\n", "## 文档导航\n\n" + "\n".join(links) + "\n", 1)
+    entry = entry.replace(f"- 状态：{old}\n", f"- 状态：{new}\n", 1)
+    entry = re.sub(r"^- 更新日期：.*$", f"- 更新日期：{date.today()}", entry, count=1, flags=re.M)
+    path.write_text(entry, encoding="utf-8")
+    print(f"{old} → {new}，请同步当前接续点 {path}")
+
+
+STATES = set(TRANSITIONS) | {"ready", "blocked", "paused", "done", "cancelled"}
 TERMINAL = {"done", "cancelled"}
 
 
@@ -20,7 +90,7 @@ def git(*args, cwd=None):
 def read_record(path):
     header = path.read_text(encoding="utf-8").split("\n## ", 1)[0]
     fields = {}
-    for key, value in re.findall(r"^- (编号|状态|分支|负责人|Issue)：(.*)$", header, re.M):
+    for key, value in re.findall(r"^- (编号|状态|分支|负责人|Issue|规模)：(.*)$", header, re.M):
         if key in fields:
             raise ValueError(f"{path} 重复字段 {key}")
         fields[key] = value.strip()
@@ -84,19 +154,14 @@ def create(root, records, args, *, destination=None):
     if args.preview:
         print(branch)
         return
-    extra = {"small": [], "medium": ["design", "tasks"],
-             "large": ["requirements", "design", "tasks"]}[args.size]
-    titles = {"requirements": "需求", "design": "设计", "tasks": "任务和验证"}
-    links = " · ".join(f"[{titles[k]}]({k}.md)" for k in extra)
-
     def asset(name):
         return (ASSETS / (name + ".md")).read_text(encoding="utf-8")
 
     entry = asset("entry").format(key=key, branch=branch, issue=issue, today=today,
                                   base=args.base, commit=commit,
                                   title=args.title, owner=args.owner, kind=args.kind,
-                                  modules=args.modules, details=links or asset("small").strip())
-    files = {name + ".md": asset(name) for name in extra}
+                                  modules=args.modules, size=args.size)
+    files = {"requirements.md": asset("requirements")}
     files["readme.md"] = entry
     target.mkdir()
     for name, content in files.items():
@@ -131,6 +196,10 @@ def main():
     mode.add_argument("--check-base", action="store_true", help="登记前核对需求分支、工作区和本地基线")
     commands.add_parser("list")
     commands.add_parser("current")
+    step = commands.add_parser("phase", help="推进当前需求并按需生成文档")
+    step.add_argument("state", choices=TRANSITIONS)
+    step.add_argument("--confirmed", help="用户明确确认后的摘要")
+    step.add_argument("--topic", action="append", choices=TOPICS, default=[])
     args = parser.parse_args()
 
     root = Path(git("rev-parse", "--show-toplevel")) / "specs" / "changes"
@@ -161,7 +230,10 @@ def main():
                    if r["分支"] == branch and r["状态"] not in TERMINAL]
         if len(matches) != 1:
             raise ValueError(f"分支 {branch} 匹配 {len(matches)} 项，请运行 list 并确认需求")
-        print(matches[0])
+        if args.command == "phase":
+            phase(matches[0], records[matches[0]], args)
+        else:
+            print(matches[0])
 
 
 if __name__ == "__main__":

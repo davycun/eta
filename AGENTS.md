@@ -8,6 +8,8 @@ Eta 是供其他 Go 项目引入的开源框架。默认使用中文沟通和维
 
 主仓库保持在 `main`。新需求先同步主仓库，再按[新需求流程](.agents/skills/eta-change-management/SKILL.md#新需求起点)创建独立分支和工作树。一个需求一个工作树、一个 AI 会话，在对应工作树开发和提交。
 
+独立需求先讨论并由用户确认 `requirements.md`，再编写 `plan.md` 请用户确认。两次确认后按计划设计、开发、测试，验证后按影响更新 doc、OpenAPI 和对外 Skill。等待确认时不越阶段。详见[阶段规则](.agents/skills/eta-workflow/SKILL.md#按当前阶段推进)。
+
 1. 以用户当前目标和已确认的设计为准。只讨论时先给分析与建议，避免直接落地未定方案。
 2. 修改前运行 `git status --short`，保留现有修改和未跟踪文件。只改与任务有关的内容。
 3. 接续时优先采用用户指定的需求，其次是当前会话任务，再按[分支定位](.agents/skills/eta-change-management/SKILL.md)读取本需求接续点。分支与任务冲突或目标不明时先核对，不按姓名或全局计划猜测。

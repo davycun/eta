@@ -42,9 +42,10 @@ class ChangeTest(unittest.TestCase):
                         "--owner", "alice", *args, **kwargs)
 
     def test_worktrees_and_issue_numbers(self):
-        for number, size, count in [(12, "large", 4), (123, "medium", 3)]:
+        for number, size in [(12, "large"), (123, "medium")]:
             self.create("upload", "--issue", str(number), "--size", size)
-            self.assertEqual(len(list((self.changes / f"{number}-upload").glob("*.md"))), count)
+            self.assertEqual({p.name for p in (self.changes / f"{number}-upload").glob("*.md")},
+                             {"readme.md", "requirements.md"})
         self.assertEqual(self.git("branch", "--show-current"), "main")
         self.assertIn("匹配 0", self.cli("current", fails=True))
         self.commit()
@@ -64,7 +65,7 @@ class ChangeTest(unittest.TestCase):
         second = Path(self.create("retry").splitlines()[0])
         self.assertNotEqual(first, second)
         self.assertRegex(first.parent.name, r"^\d{8}-retry-[0-9a-f]{6}$")
-        self.assertEqual(list(first.parent.iterdir()), [first])
+        self.assertEqual(set(first.parent.iterdir()), {first, first.with_name("requirements.md")})
         self.assertIn("已关联", self.create("another", "--branch", "main", fails=True))
         second.write_text(second.read_text().replace("feat/" + second.parent.name, "main"))
         self.assertIn("匹配 2", self.cli("current", fails=True))
@@ -228,6 +229,57 @@ class ChangeTest(unittest.TestCase):
         self.git("config", "status.showUntrackedFiles", "no")
         (self.root / "local").write_text("dirty")
         self.assertIn("干净", self.start(6, fails=True))
+
+    def test_phase_gates(self):
+        self.git("switch", "-qc", "feat/23-demo")
+        self.create("demo", "--issue", "23", "--size", "large")
+        entry = Path(self.cli("current"))
+        req = entry.with_name("requirements.md")
+        plan = entry.with_name("plan.md")
+        self.assertIn("不能", self.cli("phase", "developing", fails=True))
+        self.assertIn("完善", self.cli("phase", "requirements_review", fails=True))
+        req.write_text("FR-001 记录测试结果")
+        self.cli("phase", "requirements_review")
+        self.assertIn("用户确认", self.cli("phase", "planning", fails=True))
+        self.assertFalse(plan.exists())
+        self.cli("phase", "planning", "--confirmed", "用户接受 FR-001")
+        self.assertIn("用户接受 FR-001", req.read_text())
+        self.assertIn("完善", self.cli("phase", "plan_review", fails=True))
+        plan.write_text("T001 验证 FR-001")
+        self.cli("phase", "plan_review")
+        self.assertIn("用户确认", self.cli("phase", "designing", fails=True))
+        self.assertFalse(entry.with_name("design.md").exists())
+        self.cli("phase", "planning")
+        self.assertEqual(plan.read_text(), "T001 验证 FR-001")
+        self.cli("phase", "plan_review")
+        self.cli("phase", "designing", "--confirmed", "接受任务", "--topic", "api")
+        self.assertIn("接受任务", plan.read_text())
+        api = entry.with_name("api.md")
+        api.write_text("接口草案")
+        self.cli("phase", "developing", "--topic", "api", "--topic", "database")
+        self.assertEqual(api.read_text(), "接口草案")
+        self.assertEqual(entry.read_text().count("](api.md)"), 1)
+        for state in ("testing", "documenting", "review"):
+            self.cli("phase", state)
+        for name in ("requirements", "plan", "design", "database", "api", "testing"):
+            self.assertTrue(entry.with_name(name + ".md").exists())
+            self.assertIn(f"]({name}.md)", entry.read_text())
+        self.assertIn("不能", self.cli("phase", "testing", fails=True))
+
+    def test_small_and_legacy(self):
+        self.git("switch", "-qc", "feat/44-demo")
+        self.create("demo", "--issue", "44")
+        entry = Path(self.cli("current"))
+        entry.with_name("requirements.md").write_text("FR-001")
+        self.cli("phase", "requirements_review")
+        self.cli("phase", "planning", "--confirmed", "确认功能")
+        entry.with_name("plan.md").write_text("T001")
+        self.cli("phase", "plan_review")
+        self.cli("phase", "designing", "--confirmed", "确认任务")
+        self.assertEqual(len(list(entry.parent.glob("*.md"))), 3)
+        entry.write_text(entry.read_text().replace("- 规模：small", "").replace("designing", "ready"))
+        self.assertEqual(self.cli("current"), str(entry))
+        self.assertIn("旧记录", self.cli("phase", "developing", fails=True))
 
     def test_invalid_inputs(self):
         for args in [("../bad",), ("retry", "--issue", "0"), ("retry", "--branch", "a b")]:
