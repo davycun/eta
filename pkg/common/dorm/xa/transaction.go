@@ -1,6 +1,8 @@
 package xa
 
 import (
+	"errors"
+
 	"github.com/davycun/eta/pkg/common/dorm/es"
 	"github.com/davycun/eta/pkg/common/global"
 	"github.com/davycun/eta/pkg/common/logger"
@@ -20,12 +22,22 @@ type TxData struct {
 }
 
 func CommitOrRollback(txDb *gorm.DB, err error) {
+	if !InTransaction(txDb) {
+		return
+	}
+	if finishErr := Finish(txDb, err); finishErr != nil {
+		logger.Errorf("DB Rollback Or Commit failed. %v", finishErr)
+	}
+}
+
+// Finish 返回提交、回滚及补偿错误。调用方只有在回滚成功后才可考虑重试。
+func Finish(txDb *gorm.DB, err error) error {
 	var (
 		err1   error
 		txData *TxData
 	)
 	if !InTransaction(txDb) {
-		return
+		return gorm.ErrInvalidTransaction
 	}
 	dt, b := txDb.Statement.Settings.LoadAndDelete(SyncEsData)
 	if b {
@@ -36,17 +48,15 @@ func CommitOrRollback(txDb *gorm.DB, err error) {
 		//注意下面的删除或者新增更新要反着操作，因为这里是rollback
 		if txData != nil {
 			if txData.Delete {
-				err1 = es.NewApi(global.GetES(), txData.EsIndexName).Upsert(txData.RollbackData)
+				err1 = errors.Join(err1, es.NewApi(global.GetES(), txData.EsIndexName).Upsert(txData.RollbackData))
 			} else {
-				err1 = es.NewApi(global.GetES(), txData.EsIndexName).Delete(txData.RollbackData)
+				err1 = errors.Join(err1, es.NewApi(global.GetES(), txData.EsIndexName).Delete(txData.RollbackData))
 			}
 		}
 	} else {
 		err1 = txDb.Commit().Error
 	}
-	if err1 != nil {
-		logger.Errorf("DB Rollback Or Commit failed. %v", err1)
-	}
+	return err1
 }
 
 func InTransaction(db *gorm.DB) bool {

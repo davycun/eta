@@ -9,10 +9,12 @@ import (
 )
 
 type ServiceConfig struct {
-	ServiceType  reflect.Type            `json:"service_type,omitempty"` //如果NewService没有，那么就通过类型直接创建
-	ResultType   map[Method]reflect.Type `json:"result_type,omitempty"`  //返回的数据类型
-	NewService   NewService              `json:"new_service,omitempty"`  //服务工厂，需要自定义初始化Service就可以提供这个函数
-	UseParamAuth bool                    //默认是false，也就是需要权限，如果设置为true。那么就会根据参数（DisablePermFilter）决定是否需要权限
+	ImportBatchSize    int                     `json:"import_batch_size,omitempty"`    // 导入默认批量，0 使用框架默认值
+	DisableImportRetry bool                    `json:"disable_import_retry,omitempty"` // Hook 有不可重复副作用时禁用拆批重试
+	ServiceType        reflect.Type            `json:"service_type,omitempty"`         //如果NewService没有，那么就通过类型直接创建
+	ResultType         map[Method]reflect.Type `json:"result_type,omitempty"`          //返回的数据类型
+	NewService         NewService              `json:"new_service,omitempty"`          //服务工厂，需要自定义初始化Service就可以提供这个函数
+	UseParamAuth       bool                    //默认是false，也就是需要权限，如果设置为true。那么就会根据参数（DisablePermFilter）决定是否需要权限
 }
 
 func (s *ServiceConfig) SetUseParamAuth(b bool) {

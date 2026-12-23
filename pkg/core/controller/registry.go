@@ -1,14 +1,15 @@
 package controller
 
 import (
+	"net/http"
+	"path"
+
 	"github.com/davycun/eta/pkg/common/global"
 	"github.com/davycun/eta/pkg/common/logger"
 	"github.com/davycun/eta/pkg/common/utils"
 	"github.com/davycun/eta/pkg/core/iface"
 	"github.com/davycun/eta/pkg/eta/ecf"
 	"github.com/gin-gonic/gin"
-	"net/http"
-	"path"
 )
 
 const (
@@ -60,17 +61,17 @@ func Registry(ec iface.EntityConfig) *gin.RouterGroup {
 
 		mp := make(map[iface.Method]gin.HandlerFunc)
 		mp[iface.MethodCreate] = handler.Create
-		mp[iface.MethodUpdate] = handler.Create
-		mp[iface.MethodUpdateByFilters] = handler.Create
-		mp[iface.MethodDelete] = handler.Create
-		mp[iface.MethodDeleteByFilters] = handler.Create
-		mp[iface.MethodQuery] = handler.Create
-		mp[iface.MethodDetail] = handler.Create
-		mp[iface.MethodCount] = handler.Create
-		mp[iface.MethodAggregate] = handler.Create
-		mp[iface.MethodPartition] = handler.Create
-		mp[iface.MethodImport] = handler.Create
-		mp[iface.MethodExport] = handler.Create
+		mp[iface.MethodUpdate] = handler.Update
+		mp[iface.MethodUpdateByFilters] = handler.UpdateByFilters
+		mp[iface.MethodDelete] = handler.Delete
+		mp[iface.MethodDeleteByFilters] = handler.DeleteByFilters
+		mp[iface.MethodQuery] = handler.Query
+		mp[iface.MethodDetail] = handler.Detail
+		mp[iface.MethodCount] = handler.Count
+		mp[iface.MethodAggregate] = handler.Aggregate
+		mp[iface.MethodPartition] = handler.Partition
+		mp[iface.MethodImport] = handler.Import
+		mp[iface.MethodExport] = handler.Export
 
 		for k, v := range mp {
 			//如果允许的方法中不包含当前方法，则跳过

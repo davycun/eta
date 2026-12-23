@@ -4,6 +4,7 @@ import (
 	"github.com/davycun/eta/pkg/common/ctx"
 	"github.com/davycun/eta/pkg/common/utils"
 	"github.com/davycun/eta/pkg/core/controller"
+	"github.com/davycun/eta/pkg/core/iface"
 	"github.com/davycun/eta/pkg/module/menu"
 	"github.com/davycun/eta/pkg/module/setting"
 	"github.com/gin-gonic/gin"
@@ -11,9 +12,20 @@ import (
 )
 
 func ApiCallAuth(c *gin.Context) {
+	uri := utils.GetUrlPath(c)
+	checkAPI(c, uri)
+	// 导入按行调用新增，菜单应同时允许这两个操作。
+	if !c.IsAborted() && c.Request.Method == "POST" && strings.HasSuffix(c.FullPath(), "/import") {
+		base := strings.TrimSuffix(c.FullPath(), "/import")
+		if ec, ok := iface.GetEntityConfigByUrl(base); ok && strings.Trim(ec.BaseUrl, "/") == strings.Trim(base, "/") {
+			checkAPI(c, strings.TrimSuffix(uri, "/import")+"/create")
+		}
+	}
+}
+
+func checkAPI(c *gin.Context, uri string) {
 	var (
 		ct     = ctx.GetContext(c)
-		uri    = utils.GetUrlPath(c) //c.Request.RequestURI 这个是 path?query
 		method = utils.GetHttpMethod(c)
 	)
 

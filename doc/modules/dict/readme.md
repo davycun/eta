@@ -2,7 +2,7 @@
 
 [指南](../../readme.md) · [业务流程及专用接口](examples.md) · [字段](entity.md) · [公共契约](../../api/readme.md)
 
-注册名 eta_dict，表 t_dictionary，前缀 /dict。下表每个后缀都用 POST，点击查看请求和响应。十项操作已用 [Go 集成测试](../../../pkg/module/dict/api_contract_test.go) 验证，默认 import、export 预留。
+注册名 eta_dict，表 t_dictionary，前缀 /dict。下表每个后缀都用 POST，点击查看请求和响应。十项操作已用 [Go 集成测试](../../../pkg/module/dict/api_contract_test.go) 验证，另支持[导入](../../api/import.md)，export 预留。
 
 | 用途 | 操作 |
 | --- | --- |

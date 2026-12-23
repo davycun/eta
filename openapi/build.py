@@ -244,15 +244,36 @@ outputs[API/'readme.md'] = """# 通用 API 参考
 | 功能 | 相对路径 | 业务权限 |
 | --- | --- | --- |
 """ + '\n'.join(index) + """
-| [导入](import.md) | /import | 预留 |
+| [导入](import.md) | /import | 新增及本人文件 |
 | [导出](export.md) | /export | 预留 |
 
-默认注册要求 DisableApi 为 false。EnableMethod、DisableMethod 非空时需核实版本和处理器，当前筛选分支把所有方法映射到了 Create，不能据此推断可用性。模块专用路由独立定义，尤其不要把本契约套到 Drive。
+默认注册要求 DisableApi 为 false。EnableMethod、DisableMethod 非空时需核实版本和处理器，以实际注册路径和权限为准。模块专用路由独立定义，尤其不要把本契约套到 Drive。
 
 [过滤条件](filters/readme.md) · [字段](columns.md) · [分页](pagination.md) · [排序](order-by.md) · [递归](recursive.md) · [树](tree.md) · [场景示例](examples.md)
 
 示例基于默认关系库实现，实际返回字段可因实体、权限和回调变化。字典十项操作已用 PostgreSQL 测试，动态表须在目标 APP 验证。
 """
+schemas['ImportTask'] = obj(dict(
+    id=s, tbl=s, name=s, status=dict(type='string', enum=['处理中','已完成','失败']),
+    total=n, processed_count=n, fail_count=n, fail_reason=array(obj(dict(row=n,reason=s),'row','reason'))
+), 'id', 'status', 'total', 'processed_count', 'fail_count')
+task_response = {
+    '200': dict(description='在 result.data 查看任务进度和失败行', content={'application/json':dict(
+        schema=obj(dict(code=s,success=b,message=s,result=obj(dict(data=ref('ImportTask'))))))}),
+    'default': dict(description='请求失败',content={'application/json':dict(schema=ref('Error'))})
+}
+for prefix, entity in [('dict','Dictionary'),('template','Template'),('data/{code}','Dynamic'),('user','User')]:
+    params = [{'name':'code','in':'path','required':True,'schema':s}] if entity=='Dynamic' else []
+    paths['/'+prefix+'/import'] = {'post':dict(
+        summary='校验表头并异步新增 XLSX 数据',tags=[entity],operationId=entity+'_import',parameters=params,
+        requestBody=dict(required=True,content={'application/json':dict(
+            schema=dict(obj(dict(file_id=dict(s,minLength=1), batch_size=dict(
+                type='integer',minimum=1,maximum=10000,default=1000,
+                description='单批行数上限，省略时优先采用实体配置。宽表可能自动缩小批量。'
+            )),'file_id'),additionalProperties=False))}),
+        responses=task_response)}
+paths['/task/import/{id}'] = {'post':dict(summary='查询本人导入任务',tags=['Task'],operationId='Task_importProgress',
+    parameters=[{'name':'id','in':'path','required':True,'schema':s}],responses=task_response)}
 drive.register(paths, schemas)
 security_schemes = dict(Eta={"type": "apiKey", "in": "header", "name": "Authorization"})
 file_api.register(paths, schemas, security_schemes)

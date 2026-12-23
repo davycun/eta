@@ -1,47 +1,37 @@
 ---
 name: eta-task
-description: 在前端项目中实现数据任务进度、导入导出界面与能力检查。用于对接 Eta 后端的 /task/query、/task/detail/:id。
+description: 对接 Eta 的 XLSX 异步导入、本人任务进度和失败行查询。
 ---
 
-# 任务记录与导入导出边界
+仅在目标环境和写入范围已获授权时提交。不要使用通用 /task/query 和 /task/detail 轮询。导出仍预留。
 
-先确认部署是否实现处理器。默认实现不完整时只提供适配层与模拟数据，明确不可直接依赖的接口。
+# 从 XLSX 异步新增记录
 
-优先复用项目的请求层、表单与状态管理。示例变量和 ID 由实际项目提供。区分生成代码和执行操作，只在目标环境与操作范围已获授权时发起真实写入。交付时说明验证结果和依赖的后端配置。
+先在当前 APP 用本人身份通过 File 上传 XLSX，取得 file_id。仅接受本人具有上传记录的普通文件，不接受路径、URL 或 Drive 专属上传。后续请求沿用相同的 Authorization 和 APP。
 
-示例约定 api(path, body, method = "POST") 返回已解包的 result。普通请求发 JSON，Authorization 原样使用登录返回的 authorization。检查 HTTP 状态与 success 后再读结果。登录用 POST /oauth2/login 提交 username、password 和可选 app_id。部署启用传输加密时复用其协议客户端。
+## 提交
 
-## 工作原理
+向目标实体发送 `POST /{base}/import`。例如 `/user/import` 使用 User 的新增字段，必填表头包括 account、password、name。密码会留在原始文件中，需按敏感文件管理。`/data/{code}/import` 使用当前 APP 下该编码对应的动态表，列名取 fields[].name。请求体不指定表名。
 
-DataTask 描述任务名称、目标表、状态、处理进度和失败信息。当前默认 Controller 的 Import、Export 方法为空，默认 Service 也没有实际导入导出逻辑。业务方需实现任务生产和执行流程。
-
-## 展示已有任务的进度（前端本地）
-
-`POST /task/query`
-
-这是针对已有记录的展示函数。task 实体配置限制了方法，当前路由注册器的限制分支将多个处理器映射到 Create。接入前先由后端确认查询路由，避免直接请求。
-
-```js
-function progress(task) {
-  if (!task.total) return "等待总数"
-  return Math.round(100 * (task.processed_count ?? 0) / task.total) + "%"
-}
+```json
+{"file_id":"123456789","batch_size":500}
 ```
 
-## 展示失败信息（前端本地）
+可选整数 `batch_size` 指定每批最多处理的非空数据行数，范围 1–10000。省略时使用实体的 `ServiceConfig.ImportBatchSize`，未配置时默认 1000。宽表会按字段数自动调低批量，预留 SQL 参数空间。例如 2300 行有效数据按 1000 行分为 1000、1000、300 三批。
 
-`POST /task/detail/:id`
+- 首张工作表第一行使用可新增字段的 JSON 名称，顺序不限。可省略可选列。未知列、重复列、空表头、缺少 required 列或包含 id、creator_id 等系统列时返回 400，不建任务。
+- 例如 `/dict/import` 的表头可为 namespace、name、order 三列。空单元格省略，整行空白跳过。文本编号用文本格式，数字填原值，布尔值用 true、false、1 或 0，复杂值用 JSON。按原始值读取，日期请按实体要求填文本。
+- 文件上限 10 MiB，解压上限 64 MiB，单元格内容合计上限 32 MiB，最多 256 列和 10000 行数据（含中间空行）。每个进程最多同时处理 4 个导入。
+- 目标须开放新增和导入，使用单一目标库。菜单需同时允许目标的 import、create 及任务查询路径。任务表自身不接受导入。逐行校验，合格记录在每批内一起调用 Create，不覆盖旧数据。
 
-字段来自 DataTask，示例仅消费已取得的对象。失败文件可交给文件模块处理，具体下载路径由任务实现提供。
+## 跟踪结果
 
-```js
-const summary = {
-  failed: task.fail_count ?? 0,
-  reason: task.fail_reason,
-  file: task.fail_file_path
-}
+提交成功后保存 result.data.id，使用 `POST /task/import/{id}` 查询，无需请求体。只允许创建者在同一 APP 查看。两次响应的 result.data 都是任务对象。以下为一次查询示例。
+
+```json
+{"code":"200","success":true,"message":"ok","result":{"data":{"id":"123","tbl":"t_dictionary","name":"XLSX 导入","status":"已完成","total":3,"processed_count":3,"fail_count":1,"fail_reason":[{"row":4,"reason":"order 格式错误"}]}}}
 ```
 
-## 联调要点
+后台按文件顺序分批读取，每批使用独立事务，完成一批后更新进度。校验失败的行直接跳过。目标 INSERT 遇到可识别的数据约束错误且回滚成功时，按原顺序二分重试，直到定位具体失败行。每次重试都从原始单元格重新构建实体。存在不可重复的 Hook 副作用时，服务端应设置 `ServiceConfig.DisableImportRetry`。权限、Hook、连接、事务结果不明等错误会中止任务，已提交的批次保留。
 
-上面的路径是期望的接入位置，当前不能依赖这些接口完成任务闭环。上线前需要验证任务创建、状态变化、失败记录和结果文件。
+已完成表示遍历结束，成功数为 processed_count 减 fail_count。fail_reason 中的 row 从工作表第 1 行开始计数。单行失败会继续处理后续行，成功记录保留。失败表示任务中断。进程重启后任务不会自动续跑，状态可能停留在处理中。超时或中断后先按业务键回查，仅重传确认未写入的行。
