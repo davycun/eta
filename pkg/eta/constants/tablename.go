@@ -33,6 +33,7 @@ const (
 	TableSubscriber         = "t_subscriber"
 	TablePublishRecord      = "t_publish_record"
 	TableDataTask           = "t_data_task"
+	TableExportArtifact     = "t_export_artifact"
 
 	// TableSmsTask 短信相关的表
 	TableSmsTask   = "t_sms_task"

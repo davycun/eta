@@ -240,9 +240,6 @@ func (handler *DefaultController) Partition(c *gin.Context) {
 	result.PageNum = param.GetPageNum()
 	ProcessResult(c, result, err)
 }
-func (handler *DefaultController) Export(c *gin.Context) {
-
-}
 func (handler *DefaultController) ProcessResult(c *gin.Context, data interface{}, err error) {
 	ProcessResult(c, data, err)
 }

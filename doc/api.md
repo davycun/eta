@@ -18,7 +18,7 @@
 | /delete_by_filters | filters 指定范围 |
 | /aggregate、/partition | 分组统计与窗口计算，见[统计查询](stats.md) |
 | /import | [异步新增与失败行查询](api/import.md) |
-| /export | 预留入口 |
+| [/export](api/export.md) | 按查询条件异步生成 XLSX |
 
 ## 分页与复合过滤
 

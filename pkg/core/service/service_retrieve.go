@@ -38,6 +38,15 @@ func (s *DefaultService) Retrieve(args *dto.Param, result *dto.Result, method if
 		extraRs = &sync.Map{}
 	)
 
+	// Keep asynchronous failures separate from the caller chain. Wait
+	// synchronizes the read below with the first failing worker.
+	var first sync.Once
+	var workerErr error
+	record := func(e error) {
+		if e != nil {
+			first.Do(func() { workerErr = e })
+		}
+	}
 	err = caller.NewCaller().
 		Call(func(cl *caller.Caller) error {
 			return cfg.Before()
@@ -66,14 +75,14 @@ func (s *DefaultService) Retrieve(args *dto.Param, result *dto.Result, method if
 		}).
 		Call(func(cl *caller.Caller) error {
 			if args.AutoCount {
-				wg.Add(1)
 				countSql := sqlList.CountSql()
 				if countSql == "" {
 					return errs.NewServerError(fmt.Sprintf("CountSql[%s] is empty", method))
 				}
+				wg.Add(1)
 				run.Go(func() {
 					defer wg.Done()
-					err = errs.Cover(err, dorm.RawFetch(countSql, cfg.OriginDB, &result.Total))
+					record(dorm.RawFetch(countSql, cfg.OriginDB, &result.Total))
 				})
 			}
 			return nil
@@ -84,7 +93,7 @@ func (s *DefaultService) Retrieve(args *dto.Param, result *dto.Result, method if
 			run.Go(func() {
 				defer wg.Done()
 				rs, err1 := s.extraSql(cfg, sqlbd.ListSql, sqlList.ListSql(), sqlList)
-				err = errs.Cover(err, err1)
+				record(err1)
 				result.Data = rs
 			})
 			return nil
@@ -98,13 +107,14 @@ func (s *DefaultService) Retrieve(args *dto.Param, result *dto.Result, method if
 				run.Go(func() {
 					defer wg.Done()
 					rs, err1 := s.extraSql(cfg, k, valSql, sqlList)
-					err = errs.Cover(err, err1)
+					record(err1)
 					extraRs.Store(k, rs)
 				})
 			}
 			return nil
 		}).Err
 	wg.Wait()
+	err = errs.Cover(err, workerErr)
 	if err != nil {
 		return err
 	}

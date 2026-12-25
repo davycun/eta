@@ -17,7 +17,7 @@
 | [分组聚合](aggregate.md) | `/aggregate` | 读取 |
 | [窗口统计](partition.md) | `/partition` | 读取 |
 | [导入](import.md) | /import | 新增及本人文件 |
-| [导出](export.md) | /export | 预留 |
+| [导出](export.md) | /export | 按查询条件异步生成 XLSX |
 
 默认注册要求 DisableApi 为 false。EnableMethod、DisableMethod 非空时需核实版本和处理器，以实际注册路径和权限为准。模块专用路由独立定义，尤其不要把本契约套到 Drive。
 

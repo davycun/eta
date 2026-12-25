@@ -1,9 +1,13 @@
 ---
 name: eta-task
-description: 对接 Eta 的 XLSX 异步导入、本人任务进度和失败行查询。
+description: 对接 Eta 的 XLSX 异步导入导出、本人任务进度、失败行查询和结果下载。
 ---
 
-仅在目标环境和写入范围已获授权时提交。不要使用通用 /task/query 和 /task/detail 轮询。导出仍预留。
+仅在目标环境和写入范围已获授权时提交。不要使用通用 /task/query 和 /task/detail 轮询。
+
+# 导出 XLSX
+
+在含代理前缀的 API 基址下，使用当前用户和 APP 向 POST /{base}/export 提交 filters、order_by 和 export_fields，例如 `{"export_fields":[{"field":"id","name":"编号"}]}`。省略条件将导出所有可见记录，先核实范围。保存 result.data.id，用 POST /task/export/{id} 轮询。合并中继续等待，已完成后 POST /task/export/{id}/download 读取二进制。失败查看 fail_reason，403 核对权限和数据变化，410 表示结果不可用。不要保存错误 JSON 为 Excel。
 
 # 从 XLSX 异步新增记录
 
