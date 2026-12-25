@@ -11,7 +11,7 @@ description: 为 Eta 标准 EntityConfig 实体或 /data/{code} 动态表实现�
 2. 复用登录态和请求封装。POST JSON，Authorization 原样传递。把 ID 保存为字符串，不将开发账号密码写入前端。
 3. 读取对应操作参考。详情取 data?.[0]，按行更新核对 err_data 与 rows_affected。移动端分页采用稳定排序。遇到缺失版本先重新查询。
 4. 写入前确认业务授权与作用范围。校验所有条件，预览命中 ID，优先版本更新。禁止空条件重试或扩大授权范围。不要自动执行文档中的写入示例。
-5. 验证成功、无数据、无权限、版本变化和零值提交，说明当前环境尚未验证的部分。[导入](references/import.md)按任务 ID 查询结果，export 预留。
+5. 验证成功、无数据、无权限、版本变化和零值提交，说明当前环境尚未验证的部分。[导入](references/import.md)按任务 ID 查询结果，[导出](references/export.md)仅在任务已完成后下载。
 ## 分页与复合过滤
 
 ```js

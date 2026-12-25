@@ -222,6 +222,11 @@ func entityConfig() []iface.EntityConfig {
 			ControllerConfig: iface.ControllerConfig{BaseUrl: "/sms_target"},
 			Table:            entity.Table{EntityType: reflect.TypeOf(sms.Target{})},
 		},
+		{
+			Namespace: NS, Name: "eta_export_artifact", Migrate: true,
+			ControllerConfig: iface.ControllerConfig{DisableApi: true},
+			Table:            entity.Table{EntityType: reflect.TypeOf(entity.ExportArtifact{}), Located: entity.LocatedApp},
+		},
 		//任务管理模块
 		{
 			Namespace: NS, Name: "eta_task", Migrate: true,

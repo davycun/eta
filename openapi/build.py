@@ -245,7 +245,7 @@ outputs[API/'readme.md'] = """# 通用 API 参考
 | --- | --- | --- |
 """ + '\n'.join(index) + """
 | [导入](import.md) | /import | 新增及本人文件 |
-| [导出](export.md) | /export | 预留 |
+| [导出](export.md) | /export | 按查询条件异步生成 XLSX |
 
 默认注册要求 DisableApi 为 false。EnableMethod、DisableMethod 非空时需核实版本和处理器，以实际注册路径和权限为准。模块专用路由独立定义，尤其不要把本契约套到 Drive。
 
@@ -262,8 +262,38 @@ task_response = {
         schema=obj(dict(code=s,success=b,message=s,result=obj(dict(data=ref('ImportTask'))))))}),
     'default': dict(description='请求失败',content={'application/json':dict(schema=ref('Error'))})
 }
+schemas['ExportTask'] = obj(dict(
+    id=s, tbl=s, status=dict(type='string', enum=['处理中','合并中','已完成','失败']),
+    total=n, processed_count=n, fail_reason=dict(type='object', nullable=True)
+), 'id', 'status', 'total', 'processed_count')
+schemas['ExportFilter'] = dict(obj(dict(
+    column=s, operator=dict(type='string',enum=ops), value={},
+    logical_operator=dict(type='string',enum=['and','or','AND','OR']),
+    filters=array(ref('ExportFilter')))), additionalProperties=False)
+schemas['ExportInput'] = dict(obj(dict(
+    export_name=s, filters=array(ref('ExportFilter')),
+    order_by=array(dict(obj(dict(column=s,asc=b),'column'),additionalProperties=False)),
+    export_fields=array(dict(obj(dict(field=s,name=s),'field'),additionalProperties=False))
+)),additionalProperties=False)
+export_response = {
+    '200': dict(description='保存 result.data.id，等待任务已完成后下载',content={'application/json':dict(
+        schema=obj(dict(code=s,success=b,message=s,result=obj(dict(data=ref('ExportTask'))))))}),
+    'default': task_response['default']
+}
+task_id = [dict(name='id',required=True,schema=s,**{'in':'path'})]
+paths['/task/export/{id}'] = {'post':dict(summary='查询本人导出任务',tags=['Task'],
+    operationId='Task_exportProgress',parameters=task_id,responses=export_response)}
+paths['/task/export/{id}/download'] = {'post':dict(summary='校验权限并下载最终工作簿',tags=['Task'],
+    operationId='Task_exportDownload',parameters=task_id,responses={
+        '200':dict(description='XLSX 文件',content={'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':
+            dict(schema=dict(type='string',format='binary'))}),
+        'default':task_response['default']})}
 for prefix, entity in [('dict','Dictionary'),('template','Template'),('data/{code}','Dynamic'),('user','User')]:
     params = [{'name':'code','in':'path','required':True,'schema':s}] if entity=='Dynamic' else []
+    paths['/'+prefix+'/export'] = {'post':dict(
+        summary='按查询条件异步导出 XLSX',tags=[entity],operationId=entity+'_export',parameters=params,
+        requestBody=dict(required=True,content={'application/json':dict(schema=ref('ExportInput'))}),
+        responses=export_response)}
     paths['/'+prefix+'/import'] = {'post':dict(
         summary='校验表头并异步新增 XLSX 数据',tags=[entity],operationId=entity+'_import',parameters=params,
         requestBody=dict(required=True,content={'application/json':dict(

@@ -2,7 +2,7 @@
 
 [通用 API 参考](../doc/api/readme.md) · [OpenAPI 3.0.3 JSON](openapi.json) · [运行时发现需求](../specs/api-discovery/readme.md)
 
-当前静态文件覆盖 /dict、[/template](../doc/modules/template/api.md) 和 /data/{code} 各十项通用操作。可将 JSON 导入接口工具，按部署设置服务根地址和 Authorization。模板与动态表请求示例使用设备巡检模型，必须按当前 APP 的模板替换。另含上述三组及 /user 的 XLSX 导入和任务进度查询。export 为预留入口。另收录 [Drive](../doc/modules/drive/api.md) 全部 15 项专用操作，来源为 [drive.py](drive.py)。[File](../doc/modules/file/api.md) 由 [file_api.py](file_api.py) 维护五个上传操作和 GET、HEAD 两个内容操作。上传使用 Authorization，代理内容使用查询参数 token。
+当前静态文件覆盖 /dict、[/template](../doc/modules/template/api.md) 和 /data/{code} 各十项通用操作。可将 JSON 导入接口工具，按部署设置服务根地址和 Authorization。模板与动态表请求示例使用设备巡检模型，必须按当前 APP 的模板替换。另含上述三组及 /user 的 XLSX 导入和任务进度查询。另含[异步导出](../doc/api/export.md)、进度和最终文件下载。另收录 [Drive](../doc/modules/drive/api.md) 全部 15 项专用操作，来源为 [drive.py](drive.py)。[File](../doc/modules/file/api.md) 由 [file_api.py](file_api.py) 维护五个上传操作和 GET、HEAD 两个内容操作。上传使用 Authorization，代理内容使用查询参数 token。
 
 ## Python 与依赖
 

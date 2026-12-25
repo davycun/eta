@@ -15,7 +15,7 @@
 | 分组 | POST /template/aggregate | POST /data/{code}/aggregate | 每组一行，读取指定别名 |
 | 窗口 | POST /template/partition | POST /data/{code}/partition | 保留明细，附加统计列 |
 
-两组均由 EntityConfig 和通用注册器发布，使用通用处理器。表格第一列链接请求体、参数类型和响应。替换文档中的字典字段后再调用。两组支持导入，导出仍预留。没有额外的建表或发布接口。
+两组均由 EntityConfig 和通用注册器发布，使用通用处理器。表格第一列链接请求体、参数类型和响应。替换文档中的字典字段后再调用。两组支持导入和导出。没有额外的建表或发布接口。
 
 ## 调用约定
 

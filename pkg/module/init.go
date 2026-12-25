@@ -50,6 +50,8 @@ func InitModules() error {
 	storage.InitModule()
 	file.InitModule()
 	global.GetGin().POST("/task/import/:id", controller.ImportProgress)
+	global.GetGin().POST("/task/export/:id", controller.ExportProgress)
+	global.GetGin().POST("/task/export/:id/download", controller.ExportDownload(menu_srv.CheckExport))
 	drive.InitModule()
 	subscribe.InitModule()
 

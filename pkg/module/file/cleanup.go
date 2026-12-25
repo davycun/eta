@@ -10,6 +10,8 @@ import (
 	"github.com/davycun/eta/pkg/common/dorm"
 	"github.com/davycun/eta/pkg/common/global"
 	"github.com/davycun/eta/pkg/common/logger"
+	"github.com/davycun/eta/pkg/core/entity"
+	"github.com/davycun/eta/pkg/core/service"
 	"github.com/davycun/eta/pkg/module/app"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -107,6 +109,9 @@ func RunUploadCleanup(rc context.Context) {
 				db, e := global.LoadGormSetAppId(ap.ID, ap.GetDatabase())
 				if e == nil && db != nil && db.Migrator().HasTable(&UploadTask{}) {
 					e = CleanupUploads(rc, db, 100)
+				}
+				if db != nil && db.Migrator().HasTable(&entity.ExportArtifact{}) {
+					e = errors.Join(e, service.CleanupExports(rc, db, 100))
 				}
 				if e != nil {
 					logger.Errorf("file cleanup failed for app %s", ap.ID)

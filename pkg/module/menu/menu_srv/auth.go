@@ -14,12 +14,26 @@ import (
 func ApiCallAuth(c *gin.Context) {
 	uri := utils.GetUrlPath(c)
 	checkAPI(c, uri)
+	if !c.IsAborted() && c.Request.Method == "POST" && strings.HasSuffix(c.FullPath(), "/export") {
+		base := strings.TrimSuffix(c.FullPath(), "/export")
+		if ec, ok := iface.GetEntityConfigByUrl(base); ok && strings.Trim(ec.BaseUrl, "/") == strings.Trim(base, "/") {
+			checkAPI(c, strings.TrimSuffix(uri, "/export")+"/query")
+		}
+	}
 	// 导入按行调用新增，菜单应同时允许这两个操作。
 	if !c.IsAborted() && c.Request.Method == "POST" && strings.HasSuffix(c.FullPath(), "/import") {
 		base := strings.TrimSuffix(c.FullPath(), "/import")
 		if ec, ok := iface.GetEntityConfigByUrl(base); ok && strings.Trim(ec.BaseUrl, "/") == strings.Trim(base, "/") {
 			checkAPI(c, strings.TrimSuffix(uri, "/import")+"/create")
 		}
+	}
+}
+
+// CheckExport rechecks both target menu permissions before download.
+func CheckExport(c *gin.Context, route string) {
+	checkAPI(c, route)
+	if !c.IsAborted() {
+		checkAPI(c, strings.TrimSuffix(route, "/export")+"/query")
 	}
 }
 

@@ -21,7 +21,7 @@ async function listRecords(api, code) {
 }
 ```
 
-新增用 [create](../../api/create.md)，保存后用 [detail](../../api/detail.md) 回查，编辑用 [update](../../api/update.md)。[条件修改](../../api/update-by-filters.md)、[删除](../../api/delete.md)和[条件删除](../../api/delete-by-filters.md)先核对目标范围。统计选择 [count](../../api/count.md)、[分组](../../api/aggregate.md)或[窗口](../../api/partition.md)。静态契约不能推断当前 APP 的列定义。[导入](../../api/import.md)按当前模板校验表头，导出仍为预留。
+新增用 [create](../../api/create.md)，保存后用 [detail](../../api/detail.md) 回查，编辑用 [update](../../api/update.md)。[条件修改](../../api/update-by-filters.md)、[删除](../../api/delete.md)和[条件删除](../../api/delete-by-filters.md)先核对目标范围。统计选择 [count](../../api/count.md)、[分组](../../api/aggregate.md)或[窗口](../../api/partition.md)。静态契约不能推断当前 APP 的列定义。[导入](../../api/import.md)按当前模板校验表头，[导出](../../api/export.md)按当前 APP 和用户的可见范围取数。
 
 ## 条件写入与统计
 

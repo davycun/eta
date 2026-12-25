@@ -93,6 +93,6 @@ Eta 是基于 Gin 与 GORM 的 Go Web 应用框架。它把用户、应用和权
 
 ## 当前实现边界
 
-- 默认支持[异步导入](api/import.md)，导出仍预留。导入进度和失败行查询详见[任务说明](modules/task/readme.md)。
+- 默认支持[异步导入](api/import.md)，支持[异步导出](api/export.md)。导入进度和失败行查询详见[任务说明](modules/task/readme.md)。
 - WebSocket 模块未加入默认启动清单。短信、存储、外部登录、转发和 Elasticsearch 需要对应的应用或环境配置。
 - 接口示例依据当前仓库代码编写。自定义模块可以改变字段、权限和响应处理，联调时请确认部署版本。
