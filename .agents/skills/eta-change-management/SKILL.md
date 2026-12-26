@@ -27,7 +27,7 @@ uv run --no-project --python "$(pyenv which python)" --no-python-downloads .agen
 ## 创建和交接
 
 - 先查现有需求和已知 Issue。沿用已确认的仓库 Issue 编号，缺失时用脚本本地生成。已有记录后补 Issue 时只补关联，保留路径与分支。不得擅自新建远端 Issue。
-- 新需求只建[入口](assets/entry.md)和[需求草稿](assets/requirements.md)。按[阶段命令](../../../specs/changes/readme.md#阶段命令)逐步生成[计划](assets/plan.md)、[设计](assets/design.md)、[建模](assets/database.md)、[接口](assets/api.md)和[测试记录](assets/testing.md)。不预建空专题或另建 tasks.md。职责与验收内容参照 [eta-spec-writing](../eta-spec-writing/SKILL.md)。独立需求才需登记，随手修正文字可直接修改。
+- 新需求只建[入口](assets/entry.md)和[需求草稿](assets/requirements.md)。按[阶段命令](../../../specs/changes/readme.md#阶段命令)逐步生成[计划](assets/plan.md)和[测试记录](assets/testing.md)。技术设计、建模及接口按 [eta-doc-writing](../eta-doc-writing/SKILL.md) 直接写入工作树的 doc/modules，在需求入口链接。不预建空专题或另建 tasks.md。职责与验收内容参照 [eta-spec-writing](../eta-spec-writing/SKILL.md)。独立需求才需登记，随手修正文字可直接修改。
 - phase 仅在已定位的独立需求工作树中运行。先阅读[阶段规则](../eta-workflow/SKILL.md#按当前阶段推进)。只有用户明确确认当前版本后才传 --confirmed，摘要记录实际决定，不凭等待时间、示例或 AI 自评代替确认。旧版记录继续原流程，不批量迁移。
 - 根据真实进展更新状态和当前接续点。draft 继续讨论，blocked 或 paused 保留阻塞、暂停原因和恢复条件。review 不代表合并。任务易主时更新负责人及下一步，不更换编号。
 - 合并确认后标 done，取消经确认标 cancelled。归档前检查长期规格、链接和历史可追溯性。按[归档步骤](../../../specs/changes/readme.md#完成和归档)执行，禁止把测试通过当作归档授权。

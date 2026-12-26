@@ -8,6 +8,7 @@ from pathlib import Path
 from openapi_spec_validator import validate
 
 import drive
+import custom_sql
 import file_api
 
 parser = argparse.ArgumentParser(description=__doc__)
@@ -305,6 +306,7 @@ for prefix, entity in [('dict','Dictionary'),('template','Template'),('data/{cod
 paths['/task/import/{id}'] = {'post':dict(summary='查询本人导入任务',tags=['Task'],operationId='Task_importProgress',
     parameters=[{'name':'id','in':'path','required':True,'schema':s}],responses=task_response)}
 drive.register(paths, schemas)
+custom_sql.register(paths, schemas)
 security_schemes = dict(Eta={"type": "apiKey", "in": "header", "name": "Authorization"})
 file_api.register(paths, schemas, security_schemes)
 outputs[ROOT/'openapi/openapi.json'] = dump(dict(
@@ -320,11 +322,18 @@ validate(json.loads(outputs[ROOT/'openapi/openapi.json']))
 
 # Installed skills must work without the repository. Retain local references
 # and replace links to source files outside the package with plain labels.
-for module in ('file', 'drive', 'template'):
+module_skills = {'file': 'eta-file', 'drive': 'eta-drive', 'template': 'eta-template', 'customsql': 'eta-sql'}
+for module, skill in module_skills.items():
     src = ROOT / 'doc/modules' / module
-    dest = ROOT / 'skills' / ('eta-' + module) / 'references'
-    for p in src.glob('*.md'):
+    dest = ROOT / 'skills' / skill / 'references'
+    pages = sorted(src.glob('*.md'))
+    if not pages:
+        sys.exit(f'Missing module documentation: {src}')
+    for p in pages:
+        if p.name in {'design.md', 'database.md'}:
+            continue
         body = p.read_text()
+        body = re.sub(r'\[([^]]+)\]\((?:design|database)\.md(?:#[^)]*)?\)', r'\1', body)
         if module == 'template':
             body = body.replace('../../../skills/eta-template/SKILL.md', '../SKILL.md')
         outputs[dest/p.name] = re.sub(r'\[([^]]+)\]\(\.\./(?!SKILL\.md\))[^)]+\)', r'\1', body)

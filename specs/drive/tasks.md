@@ -28,7 +28,7 @@
 - [x] 验收目录文件和业务附件两种入口，验证解除目录引用后仍被业务使用的文件不会被清理。
 - [ ] 执行[功能验收](requirements.md)，记录兼容性测试结果及未验证的存储环境。
 - [ ] 发布后补齐 doc/modules/drive/examples.md、skills/eta-drive 及其索引，同步模块入口和需求总览。
-- [ ] 使用前端 Demo 验证 File、Drive 接口和 Skill，覆盖上传、目录授权与受控下载。
+- [ ] 通过集成测试和调用脚本验证 File、Drive 接口和 Skill，覆盖上传、目录授权与受控下载。
 
 ## 验证记录
 

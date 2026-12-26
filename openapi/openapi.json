@@ -6963,6 +6963,1748 @@
         }
       }
     },
+    "/sql/query": {
+      "post": {
+        "summary": "即时只读查询",
+        "tags": [
+          "CustomSQL"
+        ],
+        "operationId": "SQL_query",
+        "description": "Eta 内置 SQL 操作，依赖 CGO 和 PostgreSQL。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "sql": {
+                    "type": "string"
+                  },
+                  "params": {
+                    "type": "object"
+                  },
+                  "page_num": {
+                    "type": "integer"
+                  },
+                  "page_size": {
+                    "type": "integer"
+                  },
+                  "count": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "sql"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "即时只读查询",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "$ref": "#/components/schemas/SQLResult"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "参数、登录、授权、资源或执行错误"
+          },
+          "403": {
+            "description": "参数、登录、授权、资源或执行错误"
+          },
+          "429": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sql/execute": {
+      "post": {
+        "summary": "执行发布版",
+        "tags": [
+          "CustomSQL"
+        ],
+        "operationId": "SQL_execute",
+        "description": "Eta 内置 SQL 操作，依赖 CGO 和 PostgreSQL。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "params": {
+                    "type": "object"
+                  },
+                  "page_num": {
+                    "type": "integer"
+                  },
+                  "page_size": {
+                    "type": "integer"
+                  },
+                  "count": {
+                    "type": "boolean"
+                  }
+                },
+                "oneOf": [
+                  {
+                    "required": [
+                      "id"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "code"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "执行发布版",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "$ref": "#/components/schemas/SQLResult"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "参数、登录、授权、资源或执行错误"
+          },
+          "403": {
+            "description": "参数、登录、授权、资源或执行错误"
+          },
+          "429": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sql/debug": {
+      "post": {
+        "summary": "调试草稿",
+        "tags": [
+          "CustomSQL"
+        ],
+        "operationId": "SQL_debug",
+        "description": "Eta 内置 SQL 操作，依赖 CGO 和 PostgreSQL。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "params": {
+                    "type": "object"
+                  },
+                  "page_num": {
+                    "type": "integer"
+                  },
+                  "page_size": {
+                    "type": "integer"
+                  },
+                  "count": {
+                    "type": "boolean"
+                  }
+                },
+                "oneOf": [
+                  {
+                    "required": [
+                      "id"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "code"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "调试草稿",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "$ref": "#/components/schemas/SQLResult"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "参数、登录、授权、资源或执行错误"
+          },
+          "403": {
+            "description": "参数、登录、授权、资源或执行错误"
+          },
+          "429": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sql/tables": {
+      "post": {
+        "summary": "查看模板物理表",
+        "tags": [
+          "CustomSQL"
+        ],
+        "operationId": "SQL_tables",
+        "description": "Eta 内置 SQL 操作，依赖 CGO 和 PostgreSQL。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "查看模板物理表",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "fields": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string"
+                                },
+                                "type": {
+                                  "type": "string"
+                                },
+                                "title": {
+                                  "type": "string"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "参数、登录、授权、资源或执行错误"
+          },
+          "403": {
+            "description": "参数、登录、授权、资源或执行错误"
+          },
+          "429": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sql/save": {
+      "post": {
+        "summary": "保存草稿",
+        "tags": [
+          "CustomSQL"
+        ],
+        "operationId": "SQL_save",
+        "description": "Eta 内置 SQL 操作，依赖 CGO 和 PostgreSQL。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "parent": {
+                    "type": "string"
+                  },
+                  "sql": {
+                    "type": "string"
+                  },
+                  "required": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "columns": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "cache_ttl": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 86400
+                  }
+                },
+                "required": [
+                  "code",
+                  "name",
+                  "sql"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "保存草稿",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "$ref": "#/components/schemas/SQLItem"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "参数、登录、授权、资源或执行错误"
+          },
+          "403": {
+            "description": "参数、登录、授权、资源或执行错误"
+          },
+          "429": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sql/delete": {
+      "post": {
+        "summary": "删除查询及版本",
+        "tags": [
+          "CustomSQL"
+        ],
+        "operationId": "SQL_delete",
+        "description": "Eta 内置 SQL 操作，依赖 CGO 和 PostgreSQL。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "删除查询及版本",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "参数、登录、授权、资源或执行错误"
+          },
+          "403": {
+            "description": "参数、登录、授权、资源或执行错误"
+          },
+          "429": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sql/list": {
+      "post": {
+        "summary": "查询目录和定义摘要",
+        "tags": [
+          "CustomSQL"
+        ],
+        "operationId": "SQL_list",
+        "description": "Eta 内置 SQL 操作，依赖 CGO 和 PostgreSQL。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {}
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "查询目录和定义摘要",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "queries": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/SQLItem"
+                          }
+                        },
+                        "folders": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/SQLFolder"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "参数、登录、授权、资源或执行错误"
+          },
+          "403": {
+            "description": "参数、登录、授权、资源或执行错误"
+          },
+          "429": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sql/detail": {
+      "post": {
+        "summary": "读取草稿源码",
+        "tags": [
+          "CustomSQL"
+        ],
+        "operationId": "SQL_detail",
+        "description": "Eta 内置 SQL 操作，依赖 CGO 和 PostgreSQL。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  }
+                },
+                "oneOf": [
+                  {
+                    "required": [
+                      "id"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "code"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "读取草稿源码",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "allOf": [
+                        {
+                          "$ref": "#/components/schemas/SQLItem"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "draft": {
+                              "$ref": "#/components/schemas/SQLDefinition"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "参数、登录、授权、资源或执行错误"
+          },
+          "403": {
+            "description": "参数、登录、授权、资源或执行错误"
+          },
+          "429": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sql/history": {
+      "post": {
+        "summary": "读取发布快照",
+        "tags": [
+          "CustomSQL"
+        ],
+        "operationId": "SQL_history",
+        "description": "Eta 内置 SQL 操作，依赖 CGO 和 PostgreSQL。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  }
+                },
+                "oneOf": [
+                  {
+                    "required": [
+                      "id"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "code"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "读取发布快照",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SQLVersion"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "参数、登录、授权、资源或执行错误"
+          },
+          "403": {
+            "description": "参数、登录、授权、资源或执行错误"
+          },
+          "429": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sql/publish": {
+      "post": {
+        "summary": "发布已保存的草稿",
+        "tags": [
+          "CustomSQL"
+        ],
+        "operationId": "SQL_publish",
+        "description": "Eta 内置 SQL 操作，依赖 CGO 和 PostgreSQL。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "发布已保存的草稿",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "$ref": "#/components/schemas/SQLItem"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "参数、登录、授权、资源或执行错误"
+          },
+          "403": {
+            "description": "参数、登录、授权、资源或执行错误"
+          },
+          "429": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sql/rollback": {
+      "post": {
+        "summary": "从历史快照发布",
+        "tags": [
+          "CustomSQL"
+        ],
+        "operationId": "SQL_rollback",
+        "description": "Eta 内置 SQL 操作，依赖 CGO 和 PostgreSQL。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "note": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "id",
+                  "version"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "从历史快照发布",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "$ref": "#/components/schemas/SQLItem"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "参数、登录、授权、资源或执行错误"
+          },
+          "403": {
+            "description": "参数、登录、授权、资源或执行错误"
+          },
+          "429": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sql/folder": {
+      "post": {
+        "summary": "新建或编辑目录",
+        "tags": [
+          "CustomSQL"
+        ],
+        "operationId": "SQL_folder",
+        "description": "Eta 内置 SQL 操作，依赖 CGO 和 PostgreSQL。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "parent": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "新建或编辑目录",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "$ref": "#/components/schemas/SQLFolder"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "参数、登录、授权、资源或执行错误"
+          },
+          "403": {
+            "description": "参数、登录、授权、资源或执行错误"
+          },
+          "429": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sql/remove_folder": {
+      "post": {
+        "summary": "删除空目录",
+        "tags": [
+          "CustomSQL"
+        ],
+        "operationId": "SQL_remove_folder",
+        "description": "Eta 内置 SQL 操作，依赖 CGO 和 PostgreSQL。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "删除空目录",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "nullable": true
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "参数、登录、授权、资源或执行错误"
+          },
+          "403": {
+            "description": "参数、登录、授权、资源或执行错误"
+          },
+          "429": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sql/logs": {
+      "post": {
+        "summary": "查询最近执行日志",
+        "tags": [
+          "CustomSQL"
+        ],
+        "operationId": "SQL_logs",
+        "description": "Eta 内置 SQL 操作，依赖 CGO 和 PostgreSQL。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "actor": {
+                    "type": "string"
+                  },
+                  "since": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "status": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "查询最近执行日志",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SQLLog"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "参数、登录、授权、资源或执行错误"
+          },
+          "403": {
+            "description": "参数、登录、授权、资源或执行错误"
+          },
+          "429": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sql/export": {
+      "post": {
+        "summary": "提交 XLSX 导出",
+        "tags": [
+          "CustomSQL"
+        ],
+        "operationId": "SQL_export",
+        "description": "Eta 内置 SQL 操作，依赖 CGO 和 PostgreSQL。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "sql": {
+                    "type": "string"
+                  },
+                  "params": {
+                    "type": "object"
+                  }
+                },
+                "oneOf": [
+                  {
+                    "required": [
+                      "id"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "code"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "sql"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "提交 XLSX 导出",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "参数、登录、授权、资源或执行错误"
+          },
+          "403": {
+            "description": "参数、登录、授权、资源或执行错误"
+          },
+          "429": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sql/progress": {
+      "post": {
+        "summary": "查询导出进度",
+        "tags": [
+          "CustomSQL"
+        ],
+        "operationId": "SQL_progress",
+        "description": "Eta 内置 SQL 操作，依赖 CGO 和 PostgreSQL。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "查询导出进度",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string"
+                    },
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "result": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "total": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "参数、登录、授权、资源或执行错误"
+          },
+          "403": {
+            "description": "参数、登录、授权、资源或执行错误"
+          },
+          "429": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sql/download": {
+      "post": {
+        "summary": "下载本人导出文件",
+        "tags": [
+          "CustomSQL"
+        ],
+        "operationId": "SQL_download",
+        "description": "Eta 内置 SQL 操作，依赖 CGO 和 PostgreSQL。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "下载本人导出文件",
+            "content": {
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "参数、登录、授权、资源或执行错误"
+          },
+          "403": {
+            "description": "参数、登录、授权、资源或执行错误"
+          },
+          "429": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "参数、登录、授权、资源或执行错误",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SQLError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/file/upload": {
       "post": {
         "tags": [
@@ -8660,6 +10402,188 @@
             ]
           }
         ]
+      },
+      "SQLDefinition": {
+        "type": "object",
+        "properties": {
+          "sql": {
+            "type": "string"
+          },
+          "required": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "cache_ttl": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 86400
+          }
+        }
+      },
+      "SQLItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "parent": {
+            "type": "string"
+          },
+          "creator_id": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "integer"
+          },
+          "version": {
+            "type": "integer"
+          }
+        }
+      },
+      "SQLFolder": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "parent": {
+            "type": "string"
+          },
+          "creator_id": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "integer"
+          }
+        }
+      },
+      "SQLResult": {
+        "type": "object",
+        "properties": {
+          "page_size": {
+            "type": "integer"
+          },
+          "page_num": {
+            "type": "integer"
+          },
+          "count": {
+            "type": "boolean"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {}
+            }
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "total": {
+            "type": "integer"
+          }
+        }
+      },
+      "SQLVersion": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/SQLDefinition"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "creator_id": {
+            "type": "string"
+          },
+          "query_id": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          },
+          "source": {
+            "type": "integer"
+          }
+        }
+      },
+      "SQLLog": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "query_id": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "creator_id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "ms": {
+            "type": "integer"
+          },
+          "rows": {
+            "type": "integer"
+          },
+          "hit": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string"
+          }
+        }
+      },
+      "SQLError": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "success": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          }
+        }
       },
       "FileInit": {
         "type": "object",

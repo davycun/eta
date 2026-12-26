@@ -2,7 +2,7 @@
 
 [文档首页](readme.md) · [请求与响应](client.md) · [查询参数](api.md)
 
-[通用契约](api/readme.md) · [Drive 专用接口](modules/drive/api.md) · [File 上传及读取](modules/file/api.md)
+[通用契约](api/readme.md) · [Drive 专用接口](modules/drive/api.md) · [File 上传及读取](modules/file/api.md) · [SQL 报表 /sql](modules/customsql/api.md)
 
 ## 实体路由
 

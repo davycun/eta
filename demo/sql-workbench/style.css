@@ -1,0 +1,223 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  color: #202e39;
+  background: #f4f6fa;
+  font:
+    14px/1.55 system-ui,
+    sans-serif;
+}
+header,
+.bar,
+.inputs,
+.params {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+header {
+  height: 64px;
+  background: #132937;
+  color: white;
+  padding: 0 24px;
+  font-size: 16px;
+}
+b {
+  background: #5ae2c7;
+  color: #0e3542;
+  font: italic bold 24px Georgia;
+  padding: 1px 9px 6px;
+  border-radius: 8px;
+  margin-right: 8px;
+}
+header span {
+  opacity: 0.45;
+  margin: 0 9px;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  border: 1px solid #d9e0e6;
+  border-radius: 6px;
+  background: white;
+  color: inherit;
+  padding: 6px 11px;
+}
+button {
+  cursor: pointer;
+  font-size: 13px;
+  color: #253e50;
+  margin: 2px;
+}
+button:hover {
+  background: #e7f6f3;
+  border-color: #41ac9c;
+}
+.primary {
+  background: #007968;
+  color: white;
+  border-color: transparent;
+}
+.primary:hover {
+  background: #006252;
+}
+main {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: 16px;
+  margin: 16px;
+  height: calc(100vh - 96px);
+}
+aside,
+section,
+dialog {
+  background: white;
+  border: 1px solid #dfe5ed;
+  border-radius: 12px;
+  min-width: 0;
+  padding: 16px;
+}
+aside,
+section {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  overflow: auto;
+}
+.scroll {
+  overflow: auto;
+  flex: 1;
+  min-height: 95px;
+}
+.scroll button {
+  border: none;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.scroll details {
+  margin: 8px 0;
+}
+.scroll summary {
+  cursor: pointer;
+  color: #13695e;
+}
+small,
+aside .scroll,
+label,
+p {
+  color: #596e81;
+  font-size: 13px;
+}
+.inputs > * {
+  min-width: 0;
+  flex: 1;
+}
+.inputs label {
+  flex: none;
+}
+input[type="number"] {
+  width: 83px;
+}
+.editor {
+  background: #152736;
+  border-radius: 9px;
+  padding: 12px 16px;
+  color: #adf6dc;
+}
+.editor small {
+  color: #abbbce;
+}
+.editor textarea {
+  width: 100%;
+  background: transparent;
+  resize: vertical;
+  border: none;
+  font: 15px/1.7 monospace;
+  padding: 10px 0;
+  color: #edf6fc;
+  height: 22vh;
+  min-height: 118px;
+}
+.editor textarea::placeholder {
+  color: #9fb1bd;
+}
+.params textarea {
+  flex: 1;
+  font: 14px monospace;
+}
+.results {
+  border-top: 1px solid #e3e8ed;
+  padding-top: 10px;
+}
+.error {
+  color: #b63f32;
+}
+table {
+  border-collapse: collapse;
+  min-width: 100%;
+  white-space: nowrap;
+  text-align: left;
+}
+th,
+td {
+  padding: 7px 12px;
+  border-bottom: 1px solid #e1e8ef;
+}
+th {
+  position: sticky;
+  top: 0;
+  background: #eff4f7;
+}
+td {
+  font: 13px monospace;
+}
+dialog {
+  padding: 24px;
+  max-width: 90vw;
+}
+dialog::backdrop {
+  background: #10293766;
+}
+dialog label,
+dialog input {
+  display: block;
+  width: 100%;
+  margin: 8px 0;
+}
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#title {
+  margin-left: 12px;
+}
+#close {
+  float: right;
+}
+@media (max-width: 850px) {
+  main {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    margin: 8px;
+  }
+  aside {
+    max-height: 300px;
+  }
+  header {
+    height: auto;
+    padding: 12px;
+  }
+  .inputs > * {
+    flex: auto;
+  }
+  .scroll {
+    max-height: 430px;
+  }
+}

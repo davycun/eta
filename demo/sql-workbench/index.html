@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Eta · SQL 工作台</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <strong><b>η</b> Eta <span>/</span> SQL 工作台</strong>
+      <div>
+        <button id="logs">执行日志</button
+        ><button id="connect">连接应用</button>
+      </div>
+    </header>
+    <main>
+      <aside>
+        <div class="bar">
+          <strong>查询目录</strong><button id="addFolder">＋ 目录</button>
+        </div>
+        <div id="library" class="scroll">连接后查看已保存的查询</div>
+        <div class="bar">
+          <strong>模板表</strong><button id="refresh">刷新</button>
+        </div>
+        <div id="tables" class="scroll">仅展示获授权的物理表</div>
+      </aside>
+      <section>
+        <div class="bar">
+          <div>
+            <button id="new">＋ 新建</button
+            ><strong id="title">即时查询</strong>
+          </div>
+          <div>
+            <button id="remove">删除</button>
+            <button id="history">版本</button><button id="save">保存草稿</button
+            ><button id="publish">发布</button>
+          </div>
+        </div>
+        <div class="inputs">
+          <input id="name" placeholder="查询名称" aria-label="查询名称" /><input
+            id="code"
+            placeholder="唯一编码"
+            aria-label="编码"
+          /><select id="parent" aria-label="所属目录">
+            <option value="">根目录</option></select
+          ><label
+            >缓存秒数
+            <input
+              type="number"
+              id="ttl"
+              min="0"
+              max="86400"
+              value="0"
+              title="0 表示关闭，开启时结果可能滞后"
+          /></label>
+        </div>
+        <div class="editor">
+          <div class="bar">
+            <strong>SQL</strong><small>PostgreSQL　·　只读</small>
+          </div>
+          <textarea
+            spellcheck="false"
+            id="sql"
+            aria-label="SQL"
+            placeholder="SELECT * FROM …&#10;点击左侧表名或字段插入"
+          ></textarea>
+        </div>
+        <label class="params"
+          >参数 JSON
+          <textarea rows="2" id="params" spellcheck="false">{}</textarea>
+        </label>
+        <div class="bar">
+          <div>
+            <button class="primary" id="query">▶ 即时查询</button
+            ><button id="debug">调试已存草稿</button
+            ><button id="execute">执行发布版</button>
+          </div>
+          <button id="export">导出 XLSX</button>
+        </div>
+        <div class="bar results">
+          <strong role="status" id="status">等待查询</strong>
+          <div>
+            <label><input type="checkbox" id="count" /> 统计总数</label
+            ><input
+              type="number"
+              id="size"
+              min="1"
+              max="10000"
+              value="100"
+              aria-label="每页行数"
+            /><button id="prev">上一页</button><span id="page">1</span
+            ><button id="next">下一页</button>
+          </div>
+        </div>
+        <div id="grid" class="scroll"></div>
+      </section>
+    </main>
+    <dialog id="login">
+      <form id="auth">
+        <h2>连接 Eta</h2>
+        <label>同源 API 前缀<input id="base" placeholder="/eta" /></label
+        ><label
+          >Authorization<input
+            type="password"
+            id="token"
+            required
+            autocomplete="off"
+        /></label>
+        <p>仅在本页内存中使用登录凭据。</p>
+        <button class="primary">连接</button>
+        <button type="button" id="cancel">取消</button>
+      </form>
+    </dialog>
+    <dialog id="panel">
+      <button id="close">关闭</button>
+      <h2 id="headline"></h2>
+      <div id="content"></div>
+    </dialog>
+    <script type="module" src="app.mjs"></script>
+  </body>
+</html>

@@ -52,11 +52,12 @@ Eta 是供其他 Go 项目引入的开源框架。默认使用中文沟通和维
 | [specs](specs/readme.md) | 需求、设计、计划及验收记录 |
 | [doc](doc/readme.md) | 使用说明、前端示例与 Go 集成 |
 | [openapi](openapi/readme.md) | HTTP 契约及构建工具 |
-| [demo](demo) | 独立示例项目，遵循各自的运行说明 |
+| [demo](demo) | 存量示例项目，仅在用户明确要求时新增或修改 |
 
 ## 开发底线
 
-- 优先复用现有基础设施和同类模块惯例。普通实体沿用 BaseEntity 和 EntityConfig，优先通用 CRUD 和 Hook。
+- 新需求和新模块默认不在 `demo/` 下开发程序，也不以交付演示程序作为验收条件。调用示例按需写入模块文档，功能通过测试验证。
+- 开发前对照同类模块，逐项执行[模块清单](.agents/skills/eta-module-dev/SKILL.md#模块合规清单)。普通实体必须使用 BaseEntity 和 EntityConfig，接入统一迁移与初始化。优先通用 CRUD 和 Hook。特例记录理由，偏离框架架构或公共机制先由维护者确认。
 - 按请求或任务选择 APP 和数据库。保持缓存、权限、事务及关联资源的数据隔离。
 - 检查单条、批量、按条件和专用入口。登录成功不能代替业务数据授权。
 - 保持公开路径、字段、响应和错误语义兼容。对外扩展优先使用已有注册机制。
@@ -64,7 +65,7 @@ Eta 是供其他 Go 项目引入的开源框架。默认使用中文沟通和维
 - 修改代码必须补充覆盖相关行为的测试并实际运行。修复缺陷先复现，再验证修复和受影响调用方。
 - Go 代码执行 `gofmt`。本地集成测试复用已有 PostgreSQL、Redis 和 `.local/config_local.yml`，只清理本轮测试数据。
 - Python 采用 pyenv 当前解释器，依赖交给 uv 管理。不要修改全局解释器或向基础环境安装项目依赖。
-- 模块文档以 [File](doc/modules/file/readme.md) 为样板。以实际实现和测试记录区分已验证、待验证、预留及废弃能力。
+- 正式说明按 [六类文档分工](.agents/skills/eta-doc-writing/references/module-structure.md) 维护，参考 [customsql](doc/modules/customsql/readme.md)。设计阶段起直接写 doc/modules/<Go 包路径>/，需求目录只留需求、计划、接续和验证记录。以实际实现和测试记录区分已验证、待验证、预留及废弃能力。
 
 ## 交付前
 

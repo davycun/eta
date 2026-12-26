@@ -2,7 +2,7 @@
 
 {用一个具体场景说明模块用途、适用边界及与相邻模块的分工。}
 
-[接口参考](api.md) · [前端示例](examples.md) · [Go 集成](development.md)
+[技术设计](design.md) · [数据库设计](database.md) · [接口参考](api.md) · [前端示例](examples.md) · [Go 集成](development.md)
 
 | 目标 | 起点 | 完成标志 |
 | --- | --- | --- |

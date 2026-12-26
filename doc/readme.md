@@ -1,5 +1,7 @@
 # Eta 开发指南
 
+- [自定义 SQL 查询与报表](modules/customsql/readme.md)（PostgreSQL 和 CGO）
+
 [项目首页](../readme.md) · [AI 技能安装指南](../skills/readme.md) · [本地运行](../readme.md#快速开始) · [前端接入](client.md) · [接口路径索引](routes.md) · [架构与源码](architecture.md)
 
 Eta 是基于 Gin 与 GORM 的 Go Web 应用框架。它把用户、应用和权限管理与通用的数据读写流程放在同一服务中。固定业务可以注册 Go 实体，字段经常变化的表单可以用模板定义。两者共用分页、过滤、统计和修改参数。

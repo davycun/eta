@@ -31,6 +31,7 @@ require (
 	github.com/panjf2000/ants/v2 v2.11.3
 	github.com/patrickmn/go-cache v2.1.0+incompatible
 	github.com/peterstace/simplefeatures v0.54.0
+	github.com/pganalyze/pg_query_go/v6 v6.1.0
 	github.com/redis/go-redis/v9 v9.12.1
 	github.com/speps/go-hashids/v2 v2.0.1
 	github.com/spf13/cobra v1.9.1

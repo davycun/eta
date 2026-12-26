@@ -16,7 +16,7 @@ func ApiCallAuth(c *gin.Context) {
 	checkAPI(c, uri)
 	if !c.IsAborted() && c.Request.Method == "POST" && strings.HasSuffix(c.FullPath(), "/export") {
 		base := strings.TrimSuffix(c.FullPath(), "/export")
-		if ec, ok := iface.GetEntityConfigByUrl(base); ok && strings.Trim(ec.BaseUrl, "/") == strings.Trim(base, "/") {
+		if ec, ok := iface.GetEntityConfigByUrl(base); ok && base != "/sql" && strings.Trim(ec.BaseUrl, "/") == strings.Trim(base, "/") {
 			checkAPI(c, strings.TrimSuffix(uri, "/export")+"/query")
 		}
 	}
@@ -63,6 +63,9 @@ func checkAPI(c *gin.Context, uri string) {
 	}
 
 	for _, val := range mn {
+		if c.Request.Method == "POST" && strings.HasPrefix(uri, "/sql/") && val.Api.AllowsSQL(uri) {
+			return
+		}
 		for _, v := range val.Api {
 			mtd := strings.ToLower(v.Method)
 			if utils.IsMatchedUri(uri, v.Uri) && (mtd == "" || strings.Contains(mtd, "*") || strings.Contains(mtd, strings.ToLower(c.Request.Method))) {

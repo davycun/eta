@@ -252,16 +252,19 @@ class ChangeTest(unittest.TestCase):
         self.cli("phase", "planning")
         self.assertEqual(plan.read_text(), "T001 验证 FR-001")
         self.cli("phase", "plan_review")
-        self.cli("phase", "designing", "--confirmed", "接受任务", "--topic", "api")
+        self.cli("phase", "designing", "--confirmed", "接受任务")
         self.assertIn("接受任务", plan.read_text())
-        api = entry.with_name("api.md")
-        api.write_text("接口草案")
-        self.cli("phase", "developing", "--topic", "api", "--topic", "database")
-        self.assertEqual(api.read_text(), "接口草案")
-        self.assertEqual(entry.read_text().count("](api.md)"), 1)
+        for topic in ("api", "database", "design"):
+            self.cli("phase", "developing", "--topic", topic, fails=True)
+            self.assertFalse(entry.with_name(topic + ".md").exists())
+        self.cli("phase", "developing", "--topic", "testing")
+        testing = entry.with_name("testing.md")
+        testing.write_text("TC-001")
         for state in ("testing", "documenting", "review"):
             self.cli("phase", state)
-        for name in ("requirements", "plan", "design", "database", "api", "testing"):
+        self.assertEqual(testing.read_text(), "TC-001")
+        self.assertEqual(len(list(entry.parent.glob("*.md"))), 4)
+        for name in ("requirements", "plan", "testing"):
             self.assertTrue(entry.with_name(name + ".md").exists())
             self.assertIn(f"]({name}.md)", entry.read_text())
         self.assertIn("不能", self.cli("phase", "testing", fails=True))
