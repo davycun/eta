@@ -7,6 +7,7 @@ import (
 	"github.com/davycun/eta/pkg/module/authorize"
 	"github.com/davycun/eta/pkg/module/authorize/role"
 	"github.com/davycun/eta/pkg/module/cache"
+	"github.com/davycun/eta/pkg/module/customsql"
 	"github.com/davycun/eta/pkg/module/dept/dept_srv"
 	"github.com/davycun/eta/pkg/module/dict/dict_srv"
 	"github.com/davycun/eta/pkg/module/drive"
@@ -52,6 +53,7 @@ func InitModules() error {
 	global.GetGin().POST("/task/import/:id", controller.ImportProgress)
 	global.GetGin().POST("/task/export/:id", controller.ExportProgress)
 	global.GetGin().POST("/task/export/:id/download", controller.ExportDownload(menu_srv.CheckExport))
+	customsql.InitModule()
 	drive.InitModule()
 	subscribe.InitModule()
 

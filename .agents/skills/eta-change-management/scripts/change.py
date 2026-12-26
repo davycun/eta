@@ -19,7 +19,7 @@ TRANSITIONS = {
     "documenting": ("draft", "planning", "developing", "review"),
     "review": ("draft", "planning", "developing", "documenting"),
 }
-TOPICS = {"design": "技术设计", "database": "数据建模", "api": "接口设计", "testing": "测试记录"}
+TOPICS = {"testing": "测试记录"}
 GATES = {("requirements_review", "planning"): "requirements",
          ("plan_review", "designing"): "plan"}
 
@@ -42,8 +42,6 @@ def phase(path, row, args):
     topics = set(args.topic)
     if topics and new not in ("designing", "developing", "testing"):
         raise ValueError("仅在计划确认后生成专题")
-    if new == "designing" and size != "small":
-        topics.add("design")
     if new == "testing" and size == "large":
         topics.add("testing")
     docs = {"plan": "实施计划", **TOPICS}

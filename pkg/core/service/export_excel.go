@@ -23,7 +23,8 @@ type exportPart struct {
 
 func partPath(dir string, page int) string { return filepath.Join(dir, fmt.Sprintf("%d.xlsx", page)) }
 
-func writeBook(path string, fill func(*excelize.StreamWriter) error) error {
+// WriteExportBook 使用流式写入生成一个工作表，供通用导出和自定义 SQL 共用。
+func WriteExportBook(path string, fill func(*excelize.StreamWriter) error) error {
 	book := excelize.NewFile()
 	defer book.Close()
 	out, err := book.NewStreamWriter("Sheet1")
@@ -65,7 +66,7 @@ func makePart(page int, rows [][]string, dir string) (exportPart, error) {
 		return p, nil
 	}
 	path := partPath(dir, page)
-	err := writeBook(path, func(out *excelize.StreamWriter) error {
+	err := WriteExportBook(path, func(out *excelize.StreamWriter) error {
 		for i, row := range rows {
 			if err := putRow(out, i+1, row[1:]); err != nil {
 				return err
@@ -112,7 +113,7 @@ func appendPart(out *excelize.StreamWriter, path string, start, count int) error
 }
 
 func mergeBooks(dir string, fields []ExportColumn, total, size int) error {
-	return writeBook(filepath.Join(dir, "result.xlsx"), func(out *excelize.StreamWriter) error {
+	return WriteExportBook(filepath.Join(dir, "result.xlsx"), func(out *excelize.StreamWriter) error {
 		header := make([]string, len(fields))
 		for i, c := range fields {
 			header[i] = c.Name

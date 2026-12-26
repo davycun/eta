@@ -9,6 +9,7 @@ import (
 	"github.com/davycun/eta/pkg/module/app/app_srv"
 	"github.com/davycun/eta/pkg/module/authorize/auth"
 	"github.com/davycun/eta/pkg/module/authorize/role"
+	"github.com/davycun/eta/pkg/module/customsql"
 	"github.com/davycun/eta/pkg/module/dept"
 	"github.com/davycun/eta/pkg/module/dept/dept_srv"
 	"github.com/davycun/eta/pkg/module/dict"
@@ -40,6 +41,26 @@ func initEntityConfig() {
 func entityConfig() []iface.EntityConfig {
 	NS := constants.NamespaceEta
 	return []iface.EntityConfig{
+		{
+			Namespace: NS, Name: "eta_sql_query", Migrate: true,
+			ControllerConfig: iface.ControllerConfig{BaseUrl: "/sql", DisableApi: true},
+			Table:            entity.Table{EntityType: reflect.TypeOf(customsql.Query{}), Located: entity.LocatedApp, Order: 800},
+		},
+		{
+			Namespace: NS, Name: "eta_sql_version", Migrate: true,
+			ControllerConfig: iface.ControllerConfig{DisableApi: true},
+			Table:            entity.Table{EntityType: reflect.TypeOf(customsql.Version{}), Located: entity.LocatedApp, Order: 799},
+		},
+		{
+			Namespace: NS, Name: "eta_sql_folder", Migrate: true,
+			ControllerConfig: iface.ControllerConfig{DisableApi: true},
+			Table:            entity.Table{EntityType: reflect.TypeOf(customsql.Folder{}), Located: entity.LocatedApp, Order: 798},
+		},
+		{
+			Namespace: NS, Name: "eta_sql_log", Migrate: true,
+			ControllerConfig: iface.ControllerConfig{DisableApi: true},
+			Table:            entity.Table{EntityType: reflect.TypeOf(customsql.ExecutionLog{}), Located: entity.LocatedApp, Order: 797},
+		},
 		{
 			Namespace: NS, Name: "eta_file", Migrate: true,
 			ControllerConfig: iface.ControllerConfig{DisableApi: true},

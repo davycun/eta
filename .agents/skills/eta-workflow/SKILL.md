@@ -20,9 +20,9 @@ description: 接续 Eta 仓库开发计划，处理“继续上次任务”、�
 
 1. **需求分析**。调研现有实现，向用户说明理解、依据、可选方案、风险和建议，逐项讨论。按[需求规范](../eta-spec-writing/SKILL.md)完善 requirements.md。此时只做调研和需求记录。
 2. **需求确认**。进入 requirements_review，给出 PRD 链接、范围、验收标准及未决项，请用户核对并等待。用户要求修改时回 draft。只有用户确认当前 PRD 后才能进入 planning。
-3. **制定计划**。在 plan.md 拆分与 FR 关联的任务、依赖、验收方式和交付物。进入 plan_review，展示计划并等待用户确认。调整计划回 planning。计划确认前不写实现、不生成技术专题。
-4. **自主实施**。计划确认后进入 designing。按实际影响输出专题，小需求可直接在计划中简述方案。进入 developing 后按[开发规范](../eta-module-dev/SKILL.md)实施并同步编写测试。进入 testing 后按[测试规范](../eta-testing/SKILL.md)运行、修复、回归，按证据勾选任务。一般实现细节无需反复确认。
-5. **交付**。验证后进入 documenting，按影响更新[正式说明](../eta-doc-writing/SKILL.md)、[OpenAPI](../eta-openapi/SKILL.md)和[外部 Skill](../eta-skill-writing/SKILL.md)，检查示例和导航。按[审查规范](../eta-code-review/SKILL.md)逐项核对，进入 review，报告变更、验证结果、未覆盖项及风险。提交、推送和合并沿用实际授权。
+3. **制定计划**。在 plan.md 拆分与 FR 关联的任务、依赖、验收方式和交付物。除非用户明确要求，不安排 `demo/` 程序开发，也不将其列为验收项。进入 plan_review，展示计划并等待用户确认。调整计划回 planning。计划确认前不写实现、不生成技术专题。
+4. **自主实施**。计划确认后进入 designing。按[正式文档规范](../eta-doc-writing/SKILL.md)直接在工作树 doc/modules 对应包下编写或修订适用的 design.md、database.md、api.md，在需求入口链接。实现中同步调整，未验证的设计明确标注，小需求可直接在计划中简述方案。进入 developing 后按[开发规范](../eta-module-dev/SKILL.md)实施并同步编写测试。进入 testing 后按[测试规范](../eta-testing/SKILL.md)运行、修复、回归，按证据勾选任务。一般实现细节无需反复确认。
+5. **交付**。验证后进入 documenting，逐项对照实测校正设计、字段与接口，完善[正式说明](../eta-doc-writing/SKILL.md)、[OpenAPI](../eta-openapi/SKILL.md)和[外部 Skill](../eta-skill-writing/SKILL.md)，检查示例和导航。按[审查规范](../eta-code-review/SKILL.md)逐项核对，核对框架合规清单、文档及生成产物，未解决的偏离不得标为完成。进入 review，报告变更、验证结果、未覆盖项及风险。提交、推送和合并沿用实际授权。
 
 ## 变更与接续
 

@@ -4,7 +4,7 @@
 
 模块首页说明使用场景与调用方式。遇到标准实体操作时，结合模块字段和通用接口参考阅读。
 
-编写或更新模块文档请遵循[模块文档规范](../../.agents/skills/eta-doc-writing/references/module-structure.md)。统一参考 File 的[分步指南](file/readme.md)、[接口参考](file/api.md)、[前端示例](file/examples.md)和 [Go 集成](file/development.md)。
+编写或更新模块文档请遵循[模块文档规范](../../.agents/skills/eta-doc-writing/references/module-structure.md)。完整设计见 [customsql](customsql/design.md)，使用说明也可参考 File 的[分步指南](file/readme.md)、[接口参考](file/api.md)、[前端示例](file/examples.md)和 [Go 集成](file/development.md)。
 
 | 模块 | 使用场景 | 专题 |
 | --- | --- | --- |
@@ -18,6 +18,7 @@
 | [数据权限与资源授权](authorize/readme.md) | 数据规则、资源授权和当前身份 | — |
 | [菜单、页面与功能点](menu/readme.md) | 动态导航、页面、按钮和接口关联 | — |
 | [数据字典](dict/readme.md) | 下拉选项和层级数据 | [示例](dict/examples.md) · [实体字段](dict/entity.md) |
+| [自定义 SQL](customsql/readme.md) | 只读报表、版本及导出 | [架构](customsql/design.md) · [数据模型](customsql/database.md) · [接口](customsql/api.md) · [示例](customsql/examples.md) · [集成](customsql/development.md) |
 | [动态模板设计](template/readme.md) | 定义巡检表单、创建业务表 | [示例](template/examples.md) · [实体字段](template/entity.md) · [动态表调用](template/dynamic-api.md) |
 | [动态数据与巡检记录](data/readme.md) | 写入、筛选、更正和统计巡检记录 | — |
 | [应用设置](setting/readme.md) | 存储和更新应用配置 | — |

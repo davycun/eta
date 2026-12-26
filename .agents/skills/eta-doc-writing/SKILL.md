@@ -1,19 +1,16 @@
 ---
 name: eta-doc-writing
-description: 编写或修订 Eta 的 doc 模块指南、API 参考、浏览器示例和 Go 集成文档。区分通用实体、动态表与专用接口。
+description: 从设计到交付维护 Eta 的技术设计、数据库模型、模块指南、API 参考、浏览器示例和 Go 集成文档。区分通用实体、动态表与专用接口。
 ---
 
-# 维护 Eta 使用文档
+# 维护 Eta 模块设计和使用文档
 
-以 [File](../../../doc/modules/file/readme.md) 为样板，帮助开发者和 AI 无需阅读源码即可正确调用。先确定是新增、整体重写还是局部修订。
-
-- 整体编写时先看[四页分工](references/module-structure.md)，对照 File 四页，用同一组脱敏数据串起步骤、请求、响应和验证。按需取用[指南模板](assets/module-template/readme.md)、[接口模板](assets/module-template/api.md)、[前端模板](assets/module-template/examples.md)或[后端模板](assets/module-template/development.md)，替换所有占位并删除不适用的部分。
-- 局部修改只看相关专题、目标页面和对应 File 样例，保留已有专题与有效链接。不要为填满模板编造能力。
+计划确认后先读[六类页面分工](references/module-structure.md)，对照 [customsql](../../../doc/modules/customsql/readme.md) 和实际源码。设计、实现、验收在同一工作树迭代同一组页面。未实现或未验证的行为明确标注，合并前按测试证据校正。局部修改只更新受影响页面。
 
 | 当前任务 | 读取内容 |
 | --- | --- |
 | 查接口来源、通用操作、实体字段和权限 | [接口分类和源码追踪](references/common-api.md) |
-| 编写专用操作的参数、响应、错误和 curl | [A–J 模板](references/api-template.md) |
+| 按 File 写整页导航、公共模型、逐操作 A–J 和验证依据 | [A–J 模板](references/api-template.md) |
 | 接线、登录、交互与失败恢复 | [前端示例](references/frontend-examples.md) |
 | 下游 Go 代码、调用链与扩展点 | [开发指南](references/development-guide.md) |
 | 链接、示例、导航及契约交付 | [验收](references/validation.md) |

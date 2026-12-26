@@ -1,0 +1,8 @@
+{
+  "name": "eta-sql-workbench",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --check app.mjs && node --test tests/*.test.mjs"
+  }
+}

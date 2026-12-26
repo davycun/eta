@@ -16,3 +16,7 @@ description: 维护 Eta HTTP 接口契约、openapi 的 Python 生成器、通�
 ```
 
 核对差异中的 paths、operationId、示例、生成页和对外 Skill。不要将构建成功视为服务行为验证。用对应 [HTTP 测试](../eta-testing/references/http-test.md)核对成功与失败，检查示例符合 Schema，确认序列化结果与契约一致。构建失败区分环境、源文件和生成差异，修正源头后重跑。
+
+## 文档映射
+
+在 build.py 显式维护模块包目录到对外 Skill 名称的映射，名称可以不同。模块指南和接口参考以 doc/modules 为源，按调用需要同步，内部设计和数据库说明默认留在仓库。变更后检查新增、遗漏和失效链接。

@@ -88,7 +88,7 @@ eta_change current
 | 已调研现状，与用户讨论并写好 PRD | `eta_change phase requirements_review` | 展示 PRD，等待用户确认 |
 | 用户已确认需求 | `eta_change phase planning --confirmed "用户确认首版范围和验收标准"` | 记录确认并生成 plan.md |
 | 已列出各阶段任务与交付清单 | `eta_change phase plan_review` | 展示计划，等待用户确认 |
-| 用户已确认计划 | `eta_change phase designing --confirmed "用户确认实施步骤和交付物" --topic api` | 记录确认并按需生成技术专题 |
+| 用户已确认计划 | `eta_change phase designing --confirmed "用户确认实施步骤和交付物"` | 记录确认，在 doc/modules 下设计 |
 | 设计完成 | `eta_change phase developing` | 实施并编写测试 |
 | 开发完成 | `eta_change phase testing` | 执行测试和回归，记录实测结果 |
 | 通过验证 | `eta_change phase documenting` | 按影响更新 doc、OpenAPI、skills 和索引 |
@@ -101,11 +101,9 @@ eta_change current
 | readme.md | 登记时生成，保存编号、分支、基线、规模、导航和接续点 |
 | requirements.md | 登记时生成草稿。按 FR-001 等编号列出场景、规则、边界与验收条件 |
 | plan.md | 需求确认后生成。T001 等任务对应 FR，记录进度、依赖、验证与交付，不再另建 tasks.md |
-| design.md | medium 和 large 进入设计时生成。small 按需。可用 Mermaid 说明架构和调用链 |
-| database.md、api.md | 需要建模、迁移或接口调整时选择，记录设计依据和约束 |
 | testing.md | large 进入测试时生成。其他规模按需选择，也可直接记录在计划里 |
 
-进入 designing、developing、testing 时可重复指定 `--topic design`、`--topic database`、`--topic api`、`--topic testing`。已存在的专题保留原内容。仅链接已生成文件。小需求可在 plan.md 内记录简短设计、测试结果及无需正式文档的理由。
+进入 designing、developing、testing 时可指定 `--topic testing`，保留已有测试内容。设计阶段按[文档规范](../../.agents/skills/eta-doc-writing/SKILL.md)在当前工作树 doc/modules/<包路径>/ 直接维护设计、建模及接口，入口手工链接受影响模块。小改动可在计划中说明方案及验证。保留历史专题与原链接。
 
 需求被退回或范围变化时执行 `eta_change phase draft`，重新确认需求与计划。仅计划退回或重大调整时执行 `eta_change phase planning`，修订后再次提交计划确认。退回保留旧文件和确认历史，注明失效内容。验证发现缺陷可回 developing 修复。
 

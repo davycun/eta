@@ -1,10 +1,16 @@
 # Eta 前端开发 Skills
 
+- [eta-sql](eta-sql/SKILL.md) 用于已启用 SQL 模块的多表报表、预定义查询与导出。
+
 让 Codex 或 Claude Code 在你的前端仓库中使用 Eta 作为后端。每个 `eta-*` 目录都是独立技能，包含触发描述、接入流程、请求示例和联调注意事项。可以只安装一个，也可以组合使用。
 
 **从零做业务页面，先装 [eta-template](eta-template/SKILL.md)。** 它自带[巡检建表指南](eta-template/references/readme.md)、[接口参考](eta-template/references/api.md)、[Fetch 示例](eta-template/references/client.md)、[建表与登记脚本](eta-template/scripts/provision.mjs) 和 [动态表客户端](eta-template/assets/eta-table.mjs)，不依赖其余技能。已有表只开发页面时选 [eta-data](eta-data/SKILL.md)。
 
 安装 eta-data、eta-template、eta-user、eta-dict、eta-dept、eta-role、eta-app、eta-authorize、eta-setting 或 eta-stats 时，安装器同时复制 eta-api 及其通用接口和 Filters 参考。已存在的技能仍会跳过，请自行核对版本。
+
+## 文档来源
+
+独立维护每个 SKILL.md 的任务选择、操作流程和脚本。正式模块说明由 [doc/modules](../doc/modules/readme.md) 维护，构建脚本同步选中的参考页，安装后只需读取包内 references。修改生成页请先修改来源，再执行 ./openapi/build.sh。
 
 ## 安装到前端项目
 

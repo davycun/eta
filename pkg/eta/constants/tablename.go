@@ -1,6 +1,10 @@
 package constants
 
 const (
+	TableSQLQuery           = "t_sql_query"
+	TableSQLVersion         = "t_sql_version"
+	TableSQLFolder          = "t_sql_folder"
+	TableSQLLog             = "t_sql_log"
 	TableApp                = "t_app"
 	TableAppHistory         = TableApp + TableHistorySubFix
 	TableUser               = "t_user"
