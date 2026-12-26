@@ -33,7 +33,7 @@ func CleanUserAuthCache(userId string) {
 }
 
 func AuthFilter(cfg *hook.SrvConfig, pos hook.CallbackPosition) error {
-	if pos != hook.CallbackBefore {
+	if cfg.ResourceScoped || pos != hook.CallbackBefore {
 		return nil
 	}
 

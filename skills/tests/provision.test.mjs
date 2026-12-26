@@ -26,7 +26,7 @@ async function fixture(t) {
       return reply({authorization:"session-value",data:{app:{id:"42"}}})
     }
     assert.equal(options.headers.Authorization,"session-value")
-    if (path === "/template/query") return reply({data:tables,total:tables.length})
+    if (path === "/template/query") { assert.ok(body.columns.includes("type")); return reply({data:tables,total:tables.length}) }
     if (path === "/template/create") {
       tables.push({...body.data[0],id:"123"})
       return reply({rows_affected:1})
@@ -72,4 +72,13 @@ test("wrong application, missing password or unconfirmed target cannot create",a
   delete f.env.ETA_PASSWORD
   await assert.rejects(f.run("apply","plan.json"),/ETA_PASSWORD/)
   assert.deepEqual(f.paths,["/oauth2/login","/oauth2/login"])
+})
+
+test("catalog and describe include access type and reject accidental adoption",async t=>{
+  const f = await fixture(t)
+  f.tables.push({...plan.definition,id:"135",type:"public"})
+  assert.equal((await f.run("discover","*")).tables[0].type,"public")
+  assert.equal((await f.run("describe","repair_order"))[0].type,"public")
+  await assert.rejects(f.run("adopt","plan.json"),/mismatch/)
+  assert.ok(!f.paths.includes("/template/create"))
 })

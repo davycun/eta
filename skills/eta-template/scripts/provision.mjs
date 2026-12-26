@@ -44,21 +44,21 @@ export async function provision(args, env = process.env, request = fetch, root =
   if (mode === "discover") {
     if (!/^[1-9]\d*$/.test(page)) throw Error("Expected a positive page number")
     const result = await post("/template/query", {
-      columns:["namespace","code","title","status"], page_num:Number(page), page_size:50,
+      columns:["namespace","code","title","status","type"], page_num:Number(page), page_size:50,
       auto_count:true, filters: arg === "*" ? [] : [{column:"namespace",operator:"=",value:arg}]
     })
     if (!Array.isArray(result?.data)) throw Error("Unexpected catalog response")
     return {app_id:app, page:Number(page), total:result.total, tables:result.data.map(
-      ({namespace,code,title,status}) => ({namespace,code,title,status}))}
+      ({namespace,code,title,status,type}) => ({namespace,code,title,status,type}))}
   }
   if (mode === "describe") {
     const result = await post("/template/query", {
-      filters:[{column:"code",operator:"=",value:arg}], columns:["id","code","title","namespace","status","table"],
+      filters:[{column:"code",operator:"=",value:arg}], columns:["id","code","title","namespace","status","type","table"],
       page_num:1,page_size:2
     })
     if (!Array.isArray(result?.data)) throw Error("Unexpected template response")
-    return result.data.map(({id,code,title,namespace,status,table}) => ({
-      id,code,title,namespace,status,table_name:table?.table_name,indexes:table?.indexes,
+    return result.data.map(({id,code,title,namespace,status,type,table}) => ({
+      id,code,title,namespace,status,type,table_name:table?.table_name,indexes:table?.indexes,
       fields:table?.fields?.map(({name,title,type,comment,binding_tag}) => ({name,title,type,comment,binding_tag}))
     }))
   }
@@ -79,7 +79,7 @@ export async function provision(args, env = process.env, request = fetch, root =
     throw Error("Business key already mapped to another code")
   const {purpose,definition} = input ?? saved
   if (typeof purpose !== "string" || !purpose.trim()) throw Error("Supply a business purpose")
-  if (!definition || Object.keys(definition).some(k => !["code","namespace","title","status","table"].includes(k)) ||
+  if (!definition || Object.keys(definition).some(k => !["code","namespace","title","status","type","table"].includes(k)) ||
       Object.keys(definition.table ?? {}).some(k => !["fields","indexes"].includes(k)) ||
       !Array.isArray(definition.table?.fields) || definition.table.fields.some(field =>
         Object.keys(field).some(k => !["name","type","title","comment","binding_tag"].includes(k))))

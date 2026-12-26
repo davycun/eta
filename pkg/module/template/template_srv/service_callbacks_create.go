@@ -37,6 +37,9 @@ func beforeCreateFillField(cfg *hook.SrvConfig, newValues []template.Template) e
 		if t.Code == "" {
 			t.Code = global.GenerateIDStr()
 		}
+		if !regex.MatchString(t.Code) || !regex.MatchString(t.GetTableName()) {
+			return fmt.Errorf("invalid template code or table name")
+		}
 		if t.Table.TableName == "" {
 			t.Table.TableName = constants.TableTemplatePrefix + t.Code
 		}
@@ -66,6 +69,9 @@ func afterCreate(cfg *hook.SrvConfig, newValues []template.Template) error {
 			Call(func(cl *caller.Caller) error {
 				return createRaTrigger(cfg.TxDB, p)
 			}).Err
+		if err != nil {
+			return err
+		}
 	}
 
 	return err
@@ -231,7 +237,7 @@ func buildTableAndCommentSql(db *gorm.DB, scm, tableName string, fields []entity
 		commentSql    = make([]string, 0, len(fields))
 		varcharFields = []string{entity.IdDbName, entity.CreatorIdDbName, entity.UpdaterIdDbName, entity.CreatorDeptIdDbName, entity.UpdaterDeptIdDbName}
 	)
-	bd.WriteString("CREATE TABLE IF NOT EXISTS ")
+	bd.WriteString("CREATE TABLE ")
 	bd.WriteString(dorm.GetScmTableName(db, tableName))
 	bd.WriteString(" (")
 	for i, v := range fields {

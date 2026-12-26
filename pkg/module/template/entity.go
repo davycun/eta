@@ -13,6 +13,7 @@ var (
 
 type Template struct {
 	entity.BaseEntity
+	Type      string       `json:"type,omitempty" gorm:"column:type;default:private;comment:访问类型" binding:"omitempty,oneof=public private"`
 	Namespace string       `json:"namespace,omitempty" gorm:"column:namespace;comment:命名空间区分项目"`
 	Code      string       `json:"code,omitempty" gorm:"column:code;comment:编码"`
 	Title     string       `json:"title,omitempty" gorm:"column:title;comment:中文名字"`

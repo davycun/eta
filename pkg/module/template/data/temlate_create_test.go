@@ -399,13 +399,13 @@ func templateCreateCrypt(code string) http_tes.HttpCase {
 					Comment: "加密1",
 				},
 				{
-					Name:    "ecn2",
+					Name:    "enc2",
 					Title:   "加密2",
 					Type:    ctype.TypeStringName,
 					Comment: "加密2",
 				},
 				{
-					Name:    "ecn3",
+					Name:    "enc3",
 					Title:   "加密3",
 					Type:    ctype.TypeStringName,
 					Comment: "加密3",

@@ -56,7 +56,7 @@ func (s *DefaultService) Retrieve(args *dto.Param, result *dto.Result, method if
 			return err
 		}).
 		Call(func(cl *caller.Caller) error {
-			if s.EsRetrieveEnabled() && method != iface.MethodPartition {
+			if !cfg.ResourceScoped && s.EsRetrieveEnabled() && method != iface.MethodPartition {
 				cl.Stop()
 				return s.RetrieveFromEs(cfg, sqlList)
 			}

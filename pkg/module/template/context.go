@@ -21,3 +21,13 @@ func GetContextTemplate(c *ctx.Context) *Template {
 func SetContextTemplate(c *ctx.Context, u *Template) {
 	c.Set(templateContextKey, u)
 }
+
+const publicKey = "eta.template.publicSubmission"
+
+func MarkPublicSubmission(c *ctx.Context, id string) { c.Set(publicKey, id) }
+func IsPublicSubmission(c *ctx.Context, id string) bool {
+	v, ok := c.Get(publicKey)
+	return ok && id != "" && v == id
+}
+
+func HasPublicSubmission(c *ctx.Context) bool { return c.GetString(publicKey) != "" }

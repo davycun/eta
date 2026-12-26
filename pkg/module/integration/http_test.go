@@ -23,7 +23,7 @@ func dataTransaction() http_tes.HttpCase {
 	return http_tes.HttpCase{
 		Desc:    "多表写操作",
 		Method:  "POST",
-		Path:    fmt.Sprintf("/integration/Transaction"),
+		Path:    fmt.Sprintf("/integration/transaction"),
 		Headers: map[string]string{"Content-Type": "application/json"},
 		Body: fmt.Sprintf(`{
     "items": [
@@ -78,7 +78,7 @@ func templateCreate(code string) http_tes.HttpCase {
         "code": "%s",
         "remark": "ut_多表操作",
         "status": "ready",
-        "detail": {
+        "table": {
             "fields": [
                 {
                     "name": "text",
@@ -87,7 +87,7 @@ func templateCreate(code string) http_tes.HttpCase {
                     "comment": "文本"
                 }
             ],
-            "index": []
+            "indexes": []
         }
     }]
 }`, code),

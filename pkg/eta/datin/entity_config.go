@@ -175,7 +175,7 @@ func entityConfig() []iface.EntityConfig {
 		},
 		{
 			Namespace: NS, Name: "eta_data", Migrate: false,
-			ControllerConfig: iface.ControllerConfig{BaseUrl: "/data/:code"},
+			ControllerConfig: iface.ControllerConfig{BaseUrl: constants.TemplateDataBaseUrl},
 		},
 		//组织结构模块
 		{

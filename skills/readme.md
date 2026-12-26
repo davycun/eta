@@ -53,7 +53,7 @@ py -3 skills/install.py both "D:\projects\my-frontend" eta-template eta-client e
 
 ## 第一次使用 Eta 保存业务数据
 
-安装后只需要描述业务需求。AI 根据字段和用途设计模板，先检查当前项目的 `.eta/tables/` 和已有 API，再查询远端。缺少连接信息时，它会请你提供 API 根地址、账号、密码和目标应用。账号需有查询模板、创建模板及读取相关业务表的权限。
+安装后只需要描述业务需求。AI 根据字段和用途设计模板，先检查当前项目的 `.eta/tables/` 和已有 API，再查询远端。缺少连接信息时，它会请你提供 API 根地址、账号、密码和目标应用。账号需有查询模板、创建模板及读取相关业务表的权限。模板默认 private，公开问卷须显式指定 type 为 public，匿名提交说明见 [eta-template](eta-template/SKILL.md)。
 
 在启动 AI 工具的本地终端配置以下变量。地址包括服务的实际 API 前缀，不包含 /oauth2/login。脚本支持 HTTPS 和本机回环 HTTP。以下示例适用于 Bash 或 Zsh。
 

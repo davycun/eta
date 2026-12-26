@@ -2,6 +2,10 @@ package hook
 
 import (
 	"fmt"
+	"reflect"
+	"strings"
+	"time"
+
 	"github.com/davycun/eta/pkg/common/caller"
 	"github.com/davycun/eta/pkg/common/ctx"
 	"github.com/davycun/eta/pkg/common/dorm"
@@ -14,9 +18,6 @@ import (
 	"github.com/davycun/eta/pkg/core/entity"
 	"github.com/davycun/eta/pkg/core/iface"
 	"gorm.io/gorm"
-	"reflect"
-	"strings"
-	"time"
 )
 
 func (cfg *SrvConfig) modifyBefore(callbacks ...CallbackWrapper) error {
@@ -97,6 +98,9 @@ func (cfg *SrvConfig) modifyBeforeLoadValues(modifyCallbacks ...CallbackWrapper)
 		}
 		cfg.OldValues = entitySlice
 		tx := dorm.Table(cfg.OriginDB, cfg.GetTableName())
+		if cfg.ResourceScoped && len(cfg.Param.AuthFilters) > 0 {
+			tx = dorm.Table(cfg.TxDB, cfg.GetTableName()).Where(filter.ResolveWhereTable(cfg.GetTableName(), cfg.Param.AuthFilters, dbType))
+		}
 		err = tx.Where(wh).Find(cfg.OldValues).Error
 	case iface.MethodDelete:
 		cfg.OldValues = entitySlice
@@ -108,6 +112,9 @@ func (cfg *SrvConfig) modifyBeforeLoadValues(modifyCallbacks ...CallbackWrapper)
 			return errs.NewClientError("批量删除条件不能为空")
 		}
 		tx := dorm.Table(cfg.OriginDB, cfg.GetTableName())
+		if cfg.ResourceScoped && len(cfg.Param.AuthFilters) > 0 {
+			tx = dorm.Table(cfg.TxDB, cfg.GetTableName()).Where(filter.ResolveWhereTable(cfg.GetTableName(), cfg.Param.AuthFilters, dbType))
+		}
 		err = tx.Where(wh).Find(cfg.OldValues).Error
 	default:
 

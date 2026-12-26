@@ -1,6 +1,7 @@
 package plugin_crypt
 
 import (
+	"crypto/hmac"
 	"github.com/davycun/eta/pkg/common/crypt"
 	"github.com/davycun/eta/pkg/common/logger"
 	"github.com/davycun/eta/pkg/common/utils"
@@ -105,6 +106,7 @@ func signData(val reflect.Value, oldVal reflect.Value, signInfo entity.SignField
 	var (
 		bd = strings.Builder{}
 	)
+	signInfo.Fields = slices.Clone(signInfo.Fields)
 	slices.Sort(signInfo.Fields)
 	for _, v := range signInfo.Fields {
 		valStr := entity.GetString(val, v)
@@ -180,5 +182,9 @@ func verifyValue(val reflect.Value, signInfo entity.SignFieldsInfo) error {
 		return err
 	}
 
-	return entity.SetValue(val, signInfo.VerifyField, str)
+	matched := hmac.Equal([]byte(fieldStr), []byte(str))
+	if field := entity.GetValue(val, signInfo.VerifyField); field.IsValid() && field.Type() == reflect.TypeOf((*bool)(nil)) {
+		return entity.SetValue(val, signInfo.VerifyField, &matched)
+	}
+	return entity.SetValue(val, signInfo.VerifyField, matched)
 }

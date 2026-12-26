@@ -46,8 +46,8 @@ func EncryptValidator(dt []template.Template) error {
 	for _, v := range dt {
 		for _, cryptInfo := range v.Table.CryptFields {
 			// 加密算法
-			if crypt.ExistsAlgo(cryptInfo.Algo) {
-				return errs.NewClientError(fmt.Sprintf("不支持指定的签名算法[%s],模板Code[%s]", cryptInfo.Algo, v.Code))
+			if !crypt.ExistsAlgo(cryptInfo.Algo) {
+				return errs.NewClientError(fmt.Sprintf("不支持指定的加密算法[%s],模板Code[%s]", cryptInfo.Algo, v.Code))
 			}
 			err := secretKeyValidator(cryptInfo)
 			if err != nil {

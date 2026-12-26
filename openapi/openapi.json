@@ -417,8 +417,23 @@
                 }
               }
             }
+          },
+          "401": {
+            "description": "缺少有效身份或公开提交的 APP"
+          },
+          "403": {
+            "description": "操作未获授权或超过公开提交限制"
           }
-        }
+        },
+        "security": [
+          {
+            "Eta": []
+          },
+          {
+            "PublicApp": []
+          }
+        ],
+        "description": "登录用户按模板 Read 和 Create 数据规则提交。ready 且 public 的模板也允许公开填写，免登录时须提供 X-App-Id。无效令牌返回 401。公开填写默认一次一条，仅返回影响行数。"
       }
     },
     "/dict/update": {
@@ -9874,6 +9889,14 @@
               "alias": {
                 "type": "string"
               },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "private",
+                  "public"
+                ],
+                "default": "private"
+              },
               "status": {
                 "type": "string",
                 "enum": [
@@ -10938,6 +10961,12 @@
         "type": "apiKey",
         "in": "header",
         "name": "Authorization"
+      },
+      "PublicApp": {
+        "type": "apiKey",
+        "name": "X-App-Id",
+        "in": "header",
+        "description": "只定位公开模板所在 APP，不代表用户身份或读权限。"
       },
       "FileToken": {
         "type": "apiKey",

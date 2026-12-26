@@ -7,6 +7,7 @@ const identifier = /^[a-z][a-z0-9_]*$/
 const types = new Set("string text bool integer bigint numeric json array_int array_string time timestamp timestamp_tz file geometry".split(" "))
 
 function checkDefinition(def) {
+  if (def.type !== undefined && !["private","public"].includes(def.type)) throw new Error("Invalid template access type")
   if (typeof def.code !== "string" || !codePattern.test(def.code) || !def.namespace ||
       !def.title || def.status !== "ready" || !Array.isArray(def.table?.fields) ||
       !def.table.fields.length || def.table.table_name) throw new Error("Expected a ready template with default table naming")
@@ -28,7 +29,7 @@ export async function ensureTemplate(api, def, { create = false } = {}) {
   const lookup = async () => {
     const result = await api("/template/query", {
       filters: [{ column: "code", operator: "=", value: def.code }],
-      columns: ["id", "code", "namespace", "status", "table"], page_num: 1, page_size: 2, auto_count: true
+      columns: ["id", "code", "namespace", "status", "type", "table"], page_num: 1, page_size: 2, auto_count: true
     })
     if (!Array.isArray(result?.data) || result.data.length > 1 ||
         (result.total != null && Number(result.total) !== result.data.length)) {
@@ -44,7 +45,7 @@ export async function ensureTemplate(api, def, { create = false } = {}) {
   if (!existing) throw new Error("Template missing or not visible")
   const fields = existing.table?.fields
   if (existing.code !== def.code || existing.namespace !== def.namespace ||
-      existing.status !== "ready" || !Array.isArray(fields) ||
+      existing.status !== "ready" || (existing.type || "private") !== (def.type ?? "private") || !Array.isArray(fields) ||
       (existing.table.table_name && existing.table.table_name !== "d_" + def.code) ||
       fields.length !== def.table.fields.length ||
       def.table.fields.some(f => !fields.some(g => g.name === f.name && g.type === f.type &&

@@ -10,6 +10,7 @@ import (
 	"github.com/davycun/eta/pkg/common/dorm"
 	"github.com/davycun/eta/pkg/common/global"
 	"github.com/davycun/eta/pkg/common/http_tes"
+	"github.com/davycun/eta/pkg/eta/constants"
 	"github.com/davycun/eta/pkg/module/app"
 	"github.com/davycun/eta/pkg/module/template"
 	"github.com/davycun/eta/pkg/module/user"
@@ -133,6 +134,17 @@ func TestDocumentedTemplate(t *testing.T) {
 
 // Codes differing only by leading d or underscore must never share records.
 func TestTemplateCodeRouting(t *testing.T) {
+	// 验证实际注册的路由模式和占位符，下面的 HTTP 请求独立核对外部路径。
+	var routes []string
+	for _, route := range global.GetGin().Routes() {
+		if route.Method == "POST" {
+			routes = append(routes, route.Path)
+		}
+	}
+	for _, op := range []string{"create", "query", "export"} {
+		require.Contains(t, routes, "/data/:"+constants.TemplateDataParam+"/"+op)
+	}
+
 	type M = templateBody
 	db, post := templateHTTP(t)
 	suffix := "evice_" + strings.ToLower(rand.Text())
@@ -168,26 +180,7 @@ func TestTemplateCodeRouting(t *testing.T) {
 func TestTemplateMemberAccess(t *testing.T) {
 	type M = templateBody
 	db, _ := templateHTTP(t)
-	local := global.GetLocalGorm()
-	member := user.NewTestData()
-	member.Password = ""
-	require.NoError(t, local.Create(&member).Error)
-	t.Cleanup(func() {
-		user.DelUserCache(member.ID)
-		require.NoError(t, local.Delete(&member).Error)
-	})
-	appID := dorm.GetAppId(db)
-	require.NotEmpty(t, appID)
-	link := user2app.User2App{}
-	link.FromId, link.ToId = member.ID, appID
-	require.NoError(t, local.Create(&link).Error)
-	t.Cleanup(func() { require.NoError(t, local.Delete(&link).Error) })
-	require.False(t, user2app.UserIsManagerForApp(member.ID, appID))
-	token := rand.Text()
-	require.NoError(t, user.StoreToken(user.TokenInfo{
-		UserId: member.ID, AppId: appID, Token: token, ExpiredAt: time.Now().Add(time.Minute),
-	}))
-	t.Cleanup(func() { require.NoError(t, user.DelUserToken(token)) })
+	token, _ := memberToken(t, db)
 	post := templatePost(t, token)
 
 	code := "member_" + strings.ToLower(rand.Text())
@@ -220,4 +213,29 @@ func TestTemplateMemberAccess(t *testing.T) {
 		names = append(names, row.(M)["device_name"].(string))
 	}
 	require.ElementsMatch(t, []string{"一号泵", "二号泵"}, names)
+}
+
+func memberToken(t *testing.T, db *gorm.DB) (string, string) {
+	t.Helper()
+	local := global.GetLocalGorm()
+	member := user.NewTestData()
+	member.Password = ""
+	require.NoError(t, local.Create(&member).Error)
+	t.Cleanup(func() {
+		user.DelUserCache(member.ID)
+		require.NoError(t, local.Delete(&member).Error)
+	})
+	appID := dorm.GetAppId(db)
+	require.NotEmpty(t, appID)
+	link := user2app.User2App{}
+	link.FromId, link.ToId = member.ID, appID
+	require.NoError(t, local.Create(&link).Error)
+	t.Cleanup(func() { require.NoError(t, local.Delete(&link).Error) })
+	require.False(t, user2app.UserIsManagerForApp(member.ID, appID))
+	token := rand.Text()
+	require.NoError(t, user.StoreToken(user.TokenInfo{
+		UserId: member.ID, AppId: appID, Token: token, ExpiredAt: time.Now().Add(time.Minute),
+	}))
+	t.Cleanup(func() { require.NoError(t, user.DelUserToken(token)) })
+	return token, member.ID
 }
