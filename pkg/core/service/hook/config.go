@@ -1,6 +1,8 @@
 package hook
 
 import (
+	"reflect"
+
 	"github.com/davycun/eta/pkg/common/dorm"
 	"github.com/davycun/eta/pkg/common/dorm/es"
 	"github.com/davycun/eta/pkg/common/dorm/xa"
@@ -10,23 +12,31 @@ import (
 	"github.com/davycun/eta/pkg/core/iface"
 	"github.com/davycun/eta/pkg/eta/ecf"
 	"gorm.io/gorm"
-	"reflect"
 )
 
 type SrvConfigFunc func(o *SrvConfig)
+
+// Resource guards run before loading old values, independently of optional query filters.
+var resourceGuards []func(*SrvConfig) error
+
+func AddResourceGuard(f func(*SrvConfig) error) { resourceGuards = append(resourceGuards, f) }
+
 type SrvConfig struct {
 	iface.SrvOptions
-	Method    iface.Method   //当前调用服务的方法
-	CurdType  iface.CurdType //表示当前方法是对数据进行修改还是删除
-	DbType    dorm.DbType
-	CurDB     *gorm.DB //将会在方法中去执行数据的DB
-	TxDB      *gorm.DB //如果是修改数据，这个就是事务DB
-	EsApi     *es.Api
-	Param     *dto.Param      //请求参数的指针
-	Result    *dto.Result     //响应参数的指针
-	Values    []reflect.Value //新增或者修改数据的反射
-	OldValues any             //修改之前的旧数据切片
-	NewValues any             //修改之后的新数据切片
+	ResourceScoped  bool
+	CheckInsert     func() error
+	MinimalResponse bool
+	Method          iface.Method   //当前调用服务的方法
+	CurdType        iface.CurdType //表示当前方法是对数据进行修改还是删除
+	DbType          dorm.DbType
+	CurDB           *gorm.DB //将会在方法中去执行数据的DB
+	TxDB            *gorm.DB //如果是修改数据，这个就是事务DB
+	EsApi           *es.Api
+	Param           *dto.Param      //请求参数的指针
+	Result          *dto.Result     //响应参数的指针
+	Values          []reflect.Value //新增或者修改数据的反射
+	OldValues       any             //修改之前的旧数据切片
+	NewValues       any             //修改之后的新数据切片
 }
 
 func (cfg *SrvConfig) GetTxDB() *gorm.DB {
@@ -34,6 +44,11 @@ func (cfg *SrvConfig) GetTxDB() *gorm.DB {
 }
 
 func (cfg *SrvConfig) Before() error {
+	for _, guard := range resourceGuards {
+		if err := guard(cfg); err != nil {
+			return err
+		}
+	}
 	switch cfg.CurdType {
 	case iface.CurdModify:
 		return cfg.modifyBefore()
@@ -43,6 +58,15 @@ func (cfg *SrvConfig) Before() error {
 	return nil
 }
 func (cfg *SrvConfig) After() error {
+	if cfg.CheckInsert != nil {
+		if err := cfg.CheckInsert(); err != nil {
+			*cfg.Result = dto.Result{}
+			return err
+		}
+	}
+	if cfg.MinimalResponse {
+		defer func() { *cfg.Result = dto.Result{RowsAffected: cfg.Result.RowsAffected} }()
+	}
 	switch cfg.CurdType {
 	case iface.CurdModify:
 		return cfg.modifyAfter()

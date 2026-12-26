@@ -86,3 +86,11 @@ test("invalid template identifiers never reach a data or create request", async 
     assert.equal(calls, 0)
   }
 })
+
+test("explicit public access is verified independently from field types", async () => {
+  const open = {...schema, type:"public"}
+  const lookup = async () => ({data:[open]})
+  await assert.rejects(ensureTemplate(lookup,schema), /mismatch/)
+  await assert.rejects(ensureTemplate(lookup,{...schema,type:"other"}), /access type/)
+  assert.equal((await ensureTemplate(lookup,open)).type,"public")
+})

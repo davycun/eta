@@ -27,6 +27,8 @@ func TestDataSign(t *testing.T) {
 	assert.Equal(t, int64(1), i)
 	assert.NotEmpty(t, rs[0]["sign1"])
 	assert.NotEmpty(t, rs[0]["sign2"])
+	assert.IsType(t, true, rs[0]["sign1_matched"])
+	assert.IsType(t, true, rs[0]["sign2_matched"])
 
 }
 

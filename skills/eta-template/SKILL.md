@@ -11,7 +11,7 @@ description: 在使用 Eta 的项目中，凡是新功能需要持久化、跨�
 
 当项目要求静态前端时，浏览器直接调用 Eta 或经过 Nginx 同域代理。建表脚本属于开发工具，不需要在部署环境引入 Node 服务。若项目没有已有的配置约定，在入口和登录页先加载同目录的 `./config.js`，读取 `window.APP_CONFIG`（新项目按业务命名）。缺少配置时 baseurl 默认 location.origin，basepath 默认 /。API 前缀独立于页面挂载路径，静态资源和登录跳转使用相对路径。测试根路径、任意子路径、代理前缀和会话失效。
 
-公开示例只提交 config.example.js 和脱敏模型。忽略部署配置、.env*、.eta/ 和本地日志。浏览器和静态资源不能包含开发凭据。首次访问需要用户本人登录。所有数据访问权限由 Eta 服务端执行。
+公开示例只提交 config.example.js 和脱敏模型。忽略部署配置、.env*、.eta/ 和本地日志。浏览器和静态资源不能包含开发凭据。默认使用 private，业务账号需要模板 Read。仅在明确要求公开填写时才设置 type 为 public。匿名填写仅向 ready 公开模板 POST /data/{code}/create，带 X-App-Id，默认一次一条，核对 rows_affected。不能匿名查询定义或答案。其余访问需要用户本人登录。所有数据访问权限由 Eta 服务端执行。
 
 ## 先判断存储需求
 

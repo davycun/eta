@@ -115,6 +115,7 @@ func TestGenericImport(t *testing.T) {
 		require.NoError(t, db.Delete(&model).Error)
 		template.DelCache(db, model)
 	})
+	grantTemplateRead(t, db, model.ID, uid)
 	task = post(token, "/data/"+code+"/import", body)
 	require.Equal(t, table, task.Tbl)
 

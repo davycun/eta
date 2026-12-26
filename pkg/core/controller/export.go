@@ -14,6 +14,7 @@ import (
 	"github.com/davycun/eta/pkg/core/entity"
 	"github.com/davycun/eta/pkg/core/iface"
 	"github.com/davycun/eta/pkg/core/service"
+	"github.com/davycun/eta/pkg/eta/constants"
 	"github.com/davycun/eta/pkg/eta/ecf"
 	"github.com/davycun/eta/pkg/module/setting"
 	"github.com/davycun/eta/pkg/module/template"
@@ -37,7 +38,7 @@ func exportRequest(c *gin.Context, h *DefaultController, input service.ExportInp
 		gc := base.Copy()
 		gc.Params = nil
 		if code != "" {
-			gc.Params = gin.Params{{Key: "code", Value: code}}
+			gc.Params = gin.Params{{Key: constants.TemplateDataParam, Value: code}}
 		}
 		gc.Request = base.Request.Clone(context.Background())
 		local := ct.Clone()
@@ -76,7 +77,7 @@ func (h *DefaultController) Export(c *gin.Context) {
 		Fail(c, 400, "导出目标不存在", nil)
 		return
 	}
-	q := exportRequest(c, h, input, c.Request.URL.Path, c.Param("code"))
+	q := exportRequest(c, h, input, c.Request.URL.Path, c.Param(constants.TemplateDataParam))
 	var p dto.Param
 	p.Data = q
 	var rs dto.Result
@@ -138,7 +139,7 @@ func ExportDownload(check func(*gin.Context, string)) gin.HandlerFunc {
 		}
 		key := a.Route
 		if a.Code != "" {
-			key = "/data/:code"
+			key = constants.TemplateDataBaseUrl
 		}
 		registered, ok := iface.GetEntityConfigByUrl(key)
 		if !ok {

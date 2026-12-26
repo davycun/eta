@@ -9,7 +9,9 @@ import (
 	"github.com/davycun/eta/pkg/common/run"
 	"github.com/davycun/eta/pkg/core/dto"
 	"github.com/davycun/eta/pkg/core/iface"
+	"github.com/davycun/eta/pkg/eta/constants"
 	"github.com/davycun/eta/pkg/eta/ecf"
+	"github.com/davycun/eta/pkg/module/template"
 	"gorm.io/gorm"
 	"sync"
 )
@@ -38,10 +40,19 @@ func transactionCall(c *ctx.Context, param *CommandParam, srvList []txService, r
 		xa.CommitOrRollback(localTxDb, err)
 	}()
 
+	// Template checks and role changes must observe previous writes on this transaction.
+	for _, item := range srvList {
+		tb := item.EC.GetTable().GetTableName()
+		if template.GetContextTemplate(item.C).ID != "" || tb == constants.TableTemplate || tb == constants.TableTemplateHistory {
+			param.Order = true
+			break
+		}
+	}
 	for i := range srvList {
 		if param.Order {
 			err = errs.Cover(err, callTxServices(&srvList[i], localTxDb, appTxDb, result))
 			if err != nil {
+				result.Items = nil
 				return err
 			}
 		} else {

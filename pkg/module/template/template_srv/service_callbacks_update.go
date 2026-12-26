@@ -22,12 +22,23 @@ import (
 	"time"
 )
 
+// A metadata-only patch leaves the physical table unchanged.
+func changesTable(old, patch template.Template) bool {
+	if patch.Table.TableName == "" && len(patch.Table.Fields) == 0 {
+		return false
+	}
+	if patch.Code == "" {
+		patch.Code = old.Code
+	}
+	return old.GetTableName() != patch.GetTableName()
+}
+
 func beforeUpdateValidate(cfg *hook.SrvConfig, oldValues []template.Template, newValues []template.Template) error {
 	regex := regexp.MustCompile(`^[\w\p{Han}]+$`)
 	if cfg.Method == iface.MethodUpdate {
 		newValueMap := make(map[string]template.Template, len(newValues))
 		for _, v := range newValues {
-			tbFields := v.GetTable().GetFields()
+			tbFields := v.Table.Fields
 			for j, _ := range tbFields {
 				f := &tbFields[j]
 				if !regex.MatchString(f.Name) {
@@ -37,7 +48,7 @@ func beforeUpdateValidate(cfg *hook.SrvConfig, oldValues []template.Template, ne
 			newValueMap[v.ID] = v
 		}
 		for _, v := range oldValues {
-			if v.GetTableName() != newValueMap[v.ID].GetTableName() && newValueMap[v.ID].GetTableName() != "" {
+			if changesTable(v, newValueMap[v.ID]) {
 				return errors.New("template name can not be changed")
 			}
 			if v.Code != newValueMap[v.ID].Code && newValueMap[v.ID].Code != "" {
@@ -46,7 +57,7 @@ func beforeUpdateValidate(cfg *hook.SrvConfig, oldValues []template.Template, ne
 		}
 	} else {
 		newValue := newValues[0]
-		tbFields := newValue.Table.GetFields()
+		tbFields := newValue.Table.Fields
 		for j, _ := range tbFields {
 			f := &tbFields[j]
 			if !regex.MatchString(f.Name) {
@@ -54,7 +65,7 @@ func beforeUpdateValidate(cfg *hook.SrvConfig, oldValues []template.Template, ne
 			}
 		}
 		for _, v := range oldValues {
-			if v.GetTableName() != newValue.GetTableName() && newValue.GetTableName() != "" {
+			if changesTable(v, newValue) {
 				return errors.New("template name can not be changed")
 			}
 			if v.Code != newValue.Code && newValue.Code != "" {

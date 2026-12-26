@@ -17,11 +17,13 @@ import (
 	"github.com/davycun/eta/pkg/common/storage"
 	"github.com/davycun/eta/pkg/core/entity"
 	"github.com/davycun/eta/pkg/core/service"
+	"github.com/davycun/eta/pkg/module/authorize/auth"
 	"github.com/davycun/eta/pkg/module/dict"
 	"github.com/davycun/eta/pkg/module/setting"
 	"github.com/davycun/eta/pkg/module/template"
 	"github.com/stretchr/testify/require"
 	"github.com/xuri/excelize/v2"
+	"gorm.io/gorm"
 )
 
 func TestGenericExport(t *testing.T) {
@@ -121,11 +123,15 @@ func TestGenericExport(t *testing.T) {
 		require.NoError(t, db.Delete(&model).Error)
 		template.DelCache(db, model)
 	})
+	grantTemplateRead(t, db, model.ID, uid)
+	var pathForTemplate string
 	base := "/data/" + code
 	require.Equal(t, 200, http_tes.PerformRequest("POST", base+"/create", h, M{"data": []M{{"label": "001"}}}).Code)
 	for _, input := range []M{{"export_fields": []M{{"field": "label"}}}, {"export_fields": []M{{"field": "label"}}, "filters": []M{}}} {
-		check(base+"/export", input, [][]string{{"label"}, {"001"}})
+		pathForTemplate = check(base+"/export", input, [][]string{{"label"}, {"001"}})
 	}
+	require.NoError(t, db.Where("from_id = ? AND to_id = ?", model.ID, uid).Delete(&auth.Auth2Role{}).Error)
+	require.Equal(t, 403, http_tes.PerformRequest("POST", pathForTemplate, h, nil).Code)
 	require.NoError(t, db.Model(&entity.ExportArtifact{}).Where("owner = ?", uid).Update("expires_at", 1).Error)
 	require.Equal(t, 410, http_tes.PerformRequest("POST", path, h, nil).Code)
 	// Only expire artifacts created by this test.
@@ -178,4 +184,13 @@ func (d blockedExport) Put(rc context.Context, key string, r io.Reader, size int
 	case <-d.release:
 		return errors.New("provider details")
 	}
+}
+
+func grantTemplateRead(t *testing.T, db *gorm.DB, id, uid string) {
+	t.Helper()
+	w := http_tes.PerformRequest("POST", "/auth2role/create", map[string]string{"Authorization": http_tes.LoginToken}, map[string]any{"data": []map[string]any{{"from_table": "t_template", "auth_table": "t_template", "from_id": id, "to_table": "t_user", "to_id": uid, "auth_type": 1}}})
+	require.Equal(t, 200, w.Code)
+	t.Cleanup(func() {
+		require.NoError(t, db.Where("from_id = ? AND to_id = ?", id, uid).Delete(&auth.Auth2Role{}).Error)
+	})
 }

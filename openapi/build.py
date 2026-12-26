@@ -51,6 +51,7 @@ schemas = {
                               indexes=array(ref('TemplateIndex')), history=b, field_updater=b,
                               ra_db_fields=array(s)), 'fields'),
     'Template': {'allOf':[ref('BaseEntity'), obj(dict(namespace=s, code=s, title=s, alias=s,
+                    type=dict(type='string', enum=['private','public'], default='private'),
                     status=dict(type='string', enum=['ready','disable']), table=ref('TemplateTable')))]},
     'Dynamic': {'allOf':[ref('BaseEntity'),{'type':'object','additionalProperties':True}]},
     'Error': obj(dict(code=s,message=s,success=b,full_message=s,result={})),
@@ -307,7 +308,16 @@ paths['/task/import/{id}'] = {'post':dict(summary='查询本人导入任务',tag
     parameters=[{'name':'id','in':'path','required':True,'schema':s}],responses=task_response)}
 drive.register(paths, schemas)
 custom_sql.register(paths, schemas)
+submission = paths['/data/{code}/create']['post']
+submission.update(
+    security=[dict(Eta=[]), dict(PublicApp=[])],
+    description='登录用户按模板 Read 和 Create 数据规则提交。ready 且 public 的模板也允许公开填写，免登录时须提供 X-App-Id。无效令牌返回 401。公开填写默认一次一条，仅返回影响行数。')
+submission['responses'].update({
+    '401': dict(description='缺少有效身份或公开提交的 APP'),
+    '403': dict(description='操作未获授权或超过公开提交限制')})
 security_schemes = dict(Eta={"type": "apiKey", "in": "header", "name": "Authorization"})
+security_schemes['PublicApp'] = dict(type='apiKey', name='X-App-Id', **{'in':'header'},
+    description='只定位公开模板所在 APP，不代表用户身份或读权限。')
 file_api.register(paths, schemas, security_schemes)
 outputs[ROOT/'openapi/openapi.json'] = dump(dict(
     openapi='3.0.3', info=dict(title='Eta · 字典、模板、动态数据、Drive 与 File', version='0.1.0'),

@@ -8,6 +8,7 @@
 | code | string | 模板唯一编码，建表后回查，按精确值过滤，禁止根据标题猜测 |
 | title | string | 展示名称，建议新增时提供 |
 | alias | string | 可选别名 |
+| type | string | private 为默认值。public 仅开放直接新增业务记录 |
 | status | string | 新增必填，ready 或 disable，使用前检查状态 |
 | table | object | 新增必填，包含 fields 数组及表配置。结构变更需评估已有数据 |
 

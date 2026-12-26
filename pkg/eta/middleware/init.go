@@ -1,12 +1,14 @@
 package middleware
 
 import (
+	"github.com/davycun/eta/pkg/common/ctx"
 	"github.com/davycun/eta/pkg/common/global"
 	"github.com/davycun/eta/pkg/core/middleware"
 	"github.com/davycun/eta/pkg/eta/plugin/plugin_crypt"
 	"github.com/davycun/eta/pkg/module/file"
 	"github.com/davycun/eta/pkg/module/menu/menu_srv"
 	"github.com/davycun/eta/pkg/module/optlog"
+	"github.com/davycun/eta/pkg/module/template"
 	sentrygin "github.com/getsentry/sentry-go/gin"
 	"github.com/gin-gonic/gin"
 	"slices"
@@ -20,7 +22,13 @@ func InitMiddleware() error {
 	Registry(MidOption{Name: "error_handler", Order: 3, HandlerFunc: middleware.ErrorHandler})
 	Registry(MidOption{Name: "error", Order: 4, HandlerFunc: middleware.RequestId})
 	Registry(MidOption{Name: "authorize", Order: 6, HandlerFunc: exceptFileContent(Auth)})
-	Registry(MidOption{Name: "api_auth", Order: 7, HandlerFunc: exceptFileContent(menu_srv.ApiCallAuth)})
+	Registry(MidOption{Name: "api_auth", Order: 7, HandlerFunc: exceptFileContent(func(c *gin.Context) {
+		ct := ctx.GetContext(c)
+		if template.HasPublicSubmission(ct) {
+			return
+		}
+		menu_srv.ApiCallAuth(c)
+	})})
 	Registry(MidOption{Name: "table", Order: 10, HandlerFunc: exceptFileContent(LoadTable)})
 	Registry(MidOption{Name: "opt_log", Order: 20, HandlerFunc: exceptFileContent(optlog.Log)})
 	Registry(MidOption{Name: "crypto", Order: 30, HandlerFunc: exceptFileContent(plugin_crypt.TransferCrypt)})

@@ -23,6 +23,7 @@ func InitPlugin() error {
 	hook.AddRetrieveCallback(hook.CallbackForAll, plugin_crypt.VerifySign)
 	//hook.AddRetrieveCallback(hook.CallbackForAll, plugin_crypt.StoreDecrypt)
 	hook.AddRetrieveCallback(hook.CallbackForAll, plugin_his.DeleteHistoryCallback)
+	hook.AddResourceGuard(plugin_auth.TemplateAccess)
 	hook.AddAuthCallback(hook.CallbackForAll, plugin_auth.AuthFilter, func(option *hook.CallbackOption) {
 		option.IsAuth = true
 		option.Methods = []iface.Method{iface.MethodAll}
