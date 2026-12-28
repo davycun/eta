@@ -155,7 +155,7 @@ def manage(main, args, git, create, read_record):
             check(not tree.exists() and not tree.is_symlink(), f"目录已存在 {tree}")
             config = None if args.no_config else configuration(main, trees, key, args.redis_range)
             git("worktree", "add", "-b", branch, str(tree), commit)
-            print(f"请在此目录开启独立会话 {tree}")
+            print(f"核对分支、current 和写权限后在此目录继续 {tree}")
             check(git("rev-parse", "HEAD", cwd=tree) == commit and
                   git("branch", "--show-current", cwd=tree) == branch, "新工作树起点不符")
             setup(tree, config, git)

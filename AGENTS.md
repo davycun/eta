@@ -6,9 +6,9 @@ Eta 是供其他 Go 项目引入的开源框架。默认使用中文沟通和维
 
 ## 先确认任务
 
-主仓库保持在 `main`。新需求先同步主仓库，再按[新需求流程](.agents/skills/eta-change-management/SKILL.md#新需求起点)创建独立分支和工作树。一个需求一个工作树、一个 AI 会话，在对应工作树开发和提交。
+主仓库保持在 `main`。新独立需求先同步主仓库，再按[新需求流程](.agents/skills/eta-change-management/SKILL.md#新需求起点)创建独立分支和工作树。每个独立需求一个工作树，同时只允许一个主开发会话写入。有权限的原会话核对目标后可继续。
 
-独立需求先讨论并由用户确认 `requirements.md`，再编写 `plan.md` 请用户确认。两次确认后按计划设计、开发、测试，验证后按影响更新 doc、OpenAPI 和对外 Skill。等待确认时不越阶段。详见[阶段规则](.agents/skills/eta-workflow/SKILL.md#按当前阶段推进)。
+先按风险和规模分流，旧记录沿用原流程。未明确分级时按 Large 处理。等待确认时不越阶段。详见[阶段规则](.agents/skills/eta-workflow/SKILL.md#按当前阶段推进)。
 
 1. 以用户当前目标和已确认的设计为准。只讨论时先给分析与建议，避免直接落地未定方案。
 2. 修改前运行 `git status --short`，保留现有修改和未跟踪文件。只改与任务有关的内容。
@@ -27,7 +27,7 @@ Eta 是供其他 Go 项目引入的开源框架。默认使用中文沟通和维
 | 当前任务 | 项目 Skill |
 | --- | --- |
 | 创建需求、分支识别、任务状态、交接与归档 | [eta-change-management](.agents/skills/eta-change-management/SKILL.md) |
-| 接续计划、从需求推进到验收、协调多个阶段 | [eta-workflow](.agents/skills/eta-workflow/SKILL.md) |
+| 任务分级、确认节点、接续计划与验收 | [eta-workflow](.agents/skills/eta-workflow/SKILL.md) |
 | 理解框架、定位启动与请求链路、判断代码归属 | [eta-architecture](.agents/skills/eta-architecture/SKILL.md) |
 | 编写或修复 Go 模块、实体、路由、回调及迁移 | [eta-module-dev](.agents/skills/eta-module-dev/SKILL.md) |
 | 编写、执行或排查单元测试与集成测试 | [eta-testing](.agents/skills/eta-testing/SKILL.md) |
@@ -70,6 +70,6 @@ Eta 是供其他 Go 项目引入的开源框架。默认使用中文沟通和维
 ## 交付前
 
 1. 核对需求和影响范围。功能或接口变化时同步相关规格、文档、OpenAPI、对外 Skill 和索引。
-2. 在[独立需求](specs/changes/readme.md)维护自己的进度、下一步及验证记录。项目里程碑和跨需求依赖变化才更新[路线图](specs/plan.md)。
+2. 已登记的任务在[独立需求](specs/changes/readme.md)维护自己的进度、下一步及验证记录。项目里程碑和跨需求依赖变化才更新[路线图](specs/plan.md)。
 3. 检查 `git diff --check`、`git diff`、`git status --short`，另查新文件、暂存内容和敏感信息。
 4. 完成开发后用中文简报修改内容、验证结果、文档同步、待处理事项。注明未验证范围及原因，不把未执行的检查写成通过。

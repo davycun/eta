@@ -9,7 +9,7 @@ description: 与维护者讨论 Eta 新需求，在 specs 中维护模块需求�
 
 ## 单次需求
 
-在 specs/changes 下按[分阶段指南](../../../specs/changes/readme.md#阶段命令)维护独立目录。入口保留元数据、概述、有效链接、进展与下一步。独立需求均有 PRD 和计划，按阶段生成。简单文字或格式修订可免登记。
+在 specs/changes 下按[分阶段指南](../../../specs/changes/readme.md#阶段命令)维护独立目录。入口保留元数据、概述、有效链接、进展与下一步。按[分级规则](../eta-workflow/SKILL.md#按当前阶段推进)选择材料。新版 Small 用[修复记录](../eta-change-management/assets/small.md)一页说明目标、方案、复现、验证和结果。简单文字或格式修订可免登记。
 
 ### PRD
 
@@ -17,13 +17,13 @@ description: 与维护者讨论 Eta 新需求，在 specs 中维护模块需求�
 
 ### 实施计划
 
-用户确认 PRD 后生成[计划](../eta-change-management/assets/plan.md)。列明影响范围、风险、依赖、交付物和验收命令。用 T001 等编号关联 FR，覆盖设计、实现、测试、验证、正式文档和审查。任务使用单一勾选清单，按真实结果更新。小需求可把方案和验证记录写在同一页。用户确认计划后开始实施。
+进入 planning 时生成[计划](../eta-change-management/assets/plan.md)。列明影响范围、风险、依赖、交付物和验收命令。用 T001 等编号关联 FR，覆盖设计、实现、测试、验证、正式文档和审查。任务使用单一勾选清单，按真实结果更新。新版 Medium 同时送审需求与计划。日常进展和实测写在独立的 `## 进度与证据` 二级章节或 testing.md，避免改变送审正文。用户确认计划后开始实施。
 
 ### 过程记录与正式说明
 
 新需求只维护 readme.md、requirements.md、plan.md 和按需的 testing.md。入口链接所有受影响的模块。计划记录 FR 到任务及交付物的对应关系、临时选择、备选方案和风险。测试记录列出 TC、FR、任务、输入、预期、实测和未覆盖原因。
 
-计划确认后按 [eta-doc-writing](../eta-doc-writing/SKILL.md) 直接在工作树 doc/modules 下设计和修订。不要将同一技术说明抄入需求目录。历史 specs/<模块> 和旧需求保留，逐步将仍有效的内容核实后迁入 doc。跨需求依赖更新[路线图](../../../specs/plan.md)。
+需要计划时，确认后按 [eta-doc-writing](../eta-doc-writing/SKILL.md) 直接在工作树 doc/modules 下设计和修订。不要将同一技术说明抄入需求目录。历史 specs/<模块> 和旧需求保留，逐步将仍有效的内容核实后迁入 doc。跨需求依赖更新[路线图](../../../specs/plan.md)。
 
 ## 推进讨论
 

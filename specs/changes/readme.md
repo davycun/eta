@@ -6,7 +6,7 @@
 
 ## 创建需求
 
-默认一个需求、一个编号、一个分支、一个独立工作树、一个 AI 会话。主仓库 `eta/` 保持在 `main`，开发文件放在同级的 `eta-worktrees/<完整编号>/`。已有需求直接[恢复](#恢复和交接)。
+默认一个需求、一个编号、一个分支、一个独立工作树、同一时间一个主开发会话写入。主仓库 `eta/` 保持在 `main`，开发文件放在同级的 `eta-worktrees/<完整编号>/`。已有需求直接[恢复](#恢复和交接)。
 
 ### 在主仓库开始
 
@@ -26,14 +26,14 @@ eta_change list
 
 ```sh
 eta_change start workflow --issue 123 --owner alice --title 工作流模块 --modules workflow --size large
-eta_change start upload-retry --owner davy --kind fix --modules file --title 上传重试
+eta_change start upload-retry --owner davy --kind fix --modules file --size small --title 上传重试
 eta_change start api-notes --owner bob --kind docs --no-config
 ```
 
 1. `start` 只在干净的主仓库 main 上运行。获取本仓库管理锁后执行 `git pull --ff-only origin main`，核对本地与远端跟踪提交。若主仓库还在其他分支，先确认工作已保存且无人使用，再由维护者切到 main。遇到分叉、网络故障或本地领先时停止核对。繁忙时稍后重试，不要删除锁文件。
 2. 使用 `--issue 123` 时生成 `feat/123-workflow` 和 `../eta-worktrees/123-workflow/`。无 Issue 时使用本地日期、短名称和六位随机十六进制后缀。后补 Issue 时保留原编号。未传标题或模块时先用短名称，可在登记页细化。类型可选 feat、fix、refactor、docs、test、chore。指定依赖时传 `--base feat/上游编号`，先核实该本地分支提交并记录合并顺序。
-3. 在输出的目录中打开新 Codex 或 Claude Code 会话。核对 `pwd`、`git status -sb` 和 `eta_change current`。会话必须能写入该目录，切换 shell 路径不会改变工具的权限或上下文。只在该目录开发、测试、暂存、提交和推送。不要让其他会话同时修改它。
-4. 填写独立的 `specs/changes/<编号>/readme.md`。所有规模先生成入口和 requirements.md 草稿，后续按[阶段命令](#阶段命令)生成其余文档。保留编号、Issue、状态、负责人、分支、基线分支、基线提交字段及全角冒号。不要记录凭据。
+3. 原会话有权限时显式指定输出目录继续，也可在该目录新开会话。核对 `pwd`、`git status -sb` 和 `eta_change current`。会话必须能写入该目录，切换 shell 路径不会改变工具的权限或上下文。只在该目录开发、测试、暂存、提交和推送。不要让其他会话同时修改它。
+4. 填写独立的 `specs/changes/<编号>/readme.md`。所有规模先生成入口和 requirements.md（Small 为修复记录），后续按[阶段命令](#阶段命令)生成其余文档。保留编号、Issue、状态、负责人、分支、基线分支、基线提交字段及全角冒号。不要记录凭据。
 5. 若创建过程中出错，先查 `git worktree list` 和输出目录。工具不会强制回滚已创建的工作树或分支。已有分支需要补登记时在相应工作树执行下方手动流程的登记步骤。
 
 ### 测试环境
@@ -81,7 +81,11 @@ eta_change current
 
 ## 阶段命令
 
-在需求工作树中运行 `eta_change current`，核对入口和当前状态。每次只执行当前满足条件的一步。以下示例假设某个需求涉及接口，确认摘要需要根据用户对当前版本的明确回复填写。
+在需求工作树中运行 `eta_change current`，核对入口和当前状态。每次只执行当前满足条件的一步。按[分级规则](../../.agents/skills/eta-workflow/SKILL.md#按当前阶段推进)选择 start 或 create 的 `--size small|medium|large`，默认 large。Quick 可免登记。仅入口含 `流程版本：2` 时使用分级路径。
+
+- Small 填写 requirements.md 后运行 `eta_change phase developing`，随后从下表的测试步骤继续。
+- Medium 填写 requirements.md 后运行 `eta_change phase planning`，不传确认。编写计划后从下表的 plan_review 开始，同时展示需求与计划，联合确认后进入 designing。
+- Large 和旧版有规模的记录按下表依次执行。确认摘要必须来自本次明确回复。没有规模的历史记录沿用手工流程。
 
 | 时机 | 操作 | 结果 |
 | --- | --- | --- |
@@ -94,18 +98,22 @@ eta_change current
 | 通过验证 | `eta_change phase documenting` | 按影响更新 doc、OpenAPI、skills 和索引 |
 | 交付物与验收证据齐备 | `eta_change phase review` | 汇报结果，等待评审或合并 |
 
-`phase` 只操作当前分支唯一匹配的记录。它检查阶段顺序、空白或未修改的 PRD 和计划模板，以及确认摘要是否提供。用户授权和内容质量需要人工或会话核实。切换后同步入口的当前进度、下一步和阻塞条件。不要把命令示例当成已获得的确认。
+`phase` 只操作当前分支唯一匹配的记录。它检查顺序、未填写的模板和确认摘要。新版在送审时保存正文摘要，确认及后续推进时复核。只忽略任务勾选、工具生成的确认行、独立的 `## 进度与证据` 二级章节及首尾空白。该章节仅记录执行情况，范围、任务和验收条件必须留在正文。实质变化先退回，保留确认历史。用户授权和内容质量需要人工或会话核实。切换后同步入口的当前进度、下一步和阻塞条件。不要把命令示例当成已获得的确认。
 
 | 文件 | 生成时机与用途 |
 | --- | --- |
 | readme.md | 登记时生成，保存编号、分支、基线、规模、导航和接续点 |
 | requirements.md | 登记时生成草稿。按 FR-001 等编号列出场景、规则、边界与验收条件 |
-| plan.md | 需求确认后生成。T001 等任务对应 FR，记录进度、依赖、验证与交付，不再另建 tasks.md |
+| plan.md | 进入 planning 时生成。T001 等任务对应 FR，记录进度、依赖、验证与交付，不再另建 tasks.md |
 | testing.md | large 进入测试时生成。其他规模按需选择，也可直接记录在计划里 |
 
-进入 designing、developing、testing 时可指定 `--topic testing`，保留已有测试内容。设计阶段按[文档规范](../../.agents/skills/eta-doc-writing/SKILL.md)在当前工作树 doc/modules/<包路径>/ 直接维护设计、建模及接口，入口手工链接受影响模块。小改动可在计划中说明方案及验证。保留历史专题与原链接。
+进入 designing、developing、testing 时可指定 `--topic testing`，保留已有测试内容。设计阶段按[文档规范](../../.agents/skills/eta-doc-writing/SKILL.md)在当前工作树 doc/modules/<包路径>/ 直接维护设计、建模及接口，入口手工链接受影响模块。Small 在修复记录中说明方案及验证。保留历史专题与原链接。
 
-需求被退回或范围变化时执行 `eta_change phase draft`，重新确认需求与计划。仅计划退回或重大调整时执行 `eta_change phase planning`，修订后再次提交计划确认。退回保留旧文件和确认历史，注明失效内容。验证发现缺陷可回 developing 修复。
+需求被退回或范围变化时执行 `eta_change phase draft`，按规模重新送审。升级使用 `eta_change phase draft --size large`（Small 也可升至 medium），不手改规模或流程版本。仅计划退回或重大调整时执行 `eta_change phase planning`，修订后再次提交计划确认。退回保留旧文件和确认历史，注明失效内容。验证发现缺陷可回 developing 修复。
+
+## 巡检
+
+在主仓库 main 执行 `eta_change doctor`。它读取本地 main 工作区与 Git 登记工作树，按编号展示未结束、满 14 天未更新、合并待验收、完成待清理、基线依赖和任务勾选异常。分支头等于原始基线不算合并。仅凭主线有同名记录无法确认 squash 或 rebase 合并，需维护者核实。依赖提示只检查非 main 基线分支，其他依赖查接续点。记录冲突时逐项核对，不能直接据此修改或清理。命令不拉取远端、不修改状态。
 
 ## 恢复和交接
 
@@ -115,6 +123,16 @@ eta_change current
 - 若工作区和指定任务不符、没有唯一匹配或 HEAD 已分离，核对身份和目标后再继续。分支改名时同步修改需求入口。完成一个步骤后写明本需求的日期、已完成内容、验证结果、下一步、阻塞和恢复条件。
 
 ## 状态与协作
+
+新版入口手工维护下列独立字段，保留全角冒号，变更时同步更新日期和接续点。保留状态字段表示阶段或终态。下表 blocked 和 paused 作为状态仅适用于旧版。
+
+| 字段 | 取值与操作 |
+| --- | --- |
+| 执行 | active 正常，partial 仅继续无依赖工作，blocked 或 paused 停止推进。写明原因、下一步、恢复条件，满足条件后改回 active，阶段不变 |
+| 验收 | pending、failed、passed。验收依据填写测试记录和验收结论 |
+| 合并 | pending、merged。合并依据填写维护者核实的 PR 或主线提交 |
+| 需求版本、计划版本 | phase 维护的送审摘要，禁止手改 |
+
 
 | 状态 | 含义 |
 | --- | --- |
@@ -139,5 +157,5 @@ eta_change current
 ## 完成和归档
 
 1. 将确认过的长期规则同步到对应模块规格。按需更新正式文档、契约和下游 Skill。记录测试证据、未验证范围和 PR。只在项目级阶段、里程碑或跨需求依赖变化时更新路线图。
-2. 核准合并或取消事实后设为 done 或 cancelled。测试通过不等于已经合并。需要归档时，将整个目录移到 `specs/changes/archive/<年份>/<编号>/`，保留原编号和历史，不覆盖已有目录。
+2. 维护者在需求入口记录验收与合并依据，两者齐备才标 done。原分支已合并时通过单独的维护分支将收尾记录送回主线，不直接修改 main。取消经确认标 cancelled。清理和归档分别取得授权。测试通过不等于已经合并。需要归档时，将整个目录移到 `specs/changes/archive/<年份>/<编号>/`，保留原编号和历史，不覆盖已有目录。
 3. 移动后修正相对链接和外部引用，检查历史记录仍可读。归档目录不参与 current 和 list，创建时仍检查已归档的 Issue。

@@ -6,6 +6,7 @@ import unittest
 from pathlib import Path
 
 CLI = Path(__file__).with_name("change.py").resolve()
+sys.dont_write_bytecode = True
 
 
 class ChangeTest(unittest.TestCase):
@@ -69,6 +70,8 @@ class ChangeTest(unittest.TestCase):
         self.assertIn("已关联", self.create("another", "--branch", "main", fails=True))
         second.write_text(second.read_text().replace("feat/" + second.parent.name, "main"))
         self.assertIn("匹配 2", self.cli("current", fails=True))
+        # Legacy terminal records predate separate acceptance and merge evidence.
+        second.write_text(second.read_text().replace("- 流程版本：2\n", ""))
         for status in ("done", "cancelled"):
             second.write_text(second.read_text().replace("draft", status))
             self.assertEqual(Path(self.cli("current")), first)
@@ -273,6 +276,7 @@ class ChangeTest(unittest.TestCase):
         self.git("switch", "-qc", "feat/44-demo")
         self.create("demo", "--issue", "44")
         entry = Path(self.cli("current"))
+        entry.write_text(entry.read_text().replace("- 流程版本：2\n", "").replace("规模：large", "规模：small"))
         entry.with_name("requirements.md").write_text("FR-001")
         self.cli("phase", "requirements_review")
         self.cli("phase", "planning", "--confirmed", "确认功能")
@@ -283,6 +287,158 @@ class ChangeTest(unittest.TestCase):
         entry.write_text(entry.read_text().replace("- 规模：small", "").replace("designing", "ready"))
         self.assertEqual(self.cli("current"), str(entry))
         self.assertIn("旧记录", self.cli("phase", "developing", fails=True))
+
+    def sample(self, size):
+        self.git("switch", "-qc", "feat/31-demo")
+        self.create("demo", "--issue", "31", "--size", size)
+        entry = Path(self.cli("current"))
+        entry.with_name("requirements.md").write_text("FR-001 test")
+        return entry
+
+    def test_spaces_pause_and_upgrade(self):
+        entry = self.sample("small")
+        entry.write_text(entry.read_text().replace("状态：draft", "状态： draft  "))
+        self.cli("phase", "developing")
+        self.assertIn("状态：developing", entry.read_text())
+        self.assertFalse(entry.with_name("plan.md").exists())
+        entry.write_text(entry.read_text().replace("执行：active", "执行：paused"))
+        self.assertIn("恢复", self.cli("phase", "testing", fails=True))
+        entry.write_text(entry.read_text().replace("执行：paused", "执行：partial"))
+        self.cli("phase", "testing")
+        self.cli("phase", "draft", "--size", "large")
+        self.cli("phase", "developing", fails=True)
+        self.cli("phase", "draft", "--size", "small", fails=True)
+        self.cli("phase", "requirements_review")
+        self.cli("phase", "planning", fails=True)
+        entry.write_text(entry.read_text().replace("- 状态：", "- 状态：draft\n- 状态："))
+        self.assertIn("重复", self.cli("phase", "draft", fails=True))
+
+    def test_medium_joint_review(self):
+        entry = self.sample("medium")
+        req, plan = entry.with_name("requirements.md"), entry.with_name("plan.md")
+        self.cli("phase", "planning")
+        plan.write_text("- [ ] T001 开发\n\n## 进度与证据\n")
+        self.cli("phase", "plan_review")
+        self.cli("phase", "designing", fails=True)
+        req.write_text("FR-001 new")
+        self.assertIn("版本", self.cli("phase", "designing", "--confirmed", "ok", fails=True))
+        self.assertNotIn("确认记录", plan.read_text())
+        self.cli("phase", "planning")
+        self.cli("phase", "plan_review")
+        self.cli("phase", "designing", "--confirmed", "联合确认")
+        for file in (req, plan):
+            self.assertIn("联合确认", file.read_text())
+        plan.write_text(plan.read_text().replace("[ ]", "[x]").replace("进度与证据", "进度与证据\n通过"))
+        self.cli("phase", "developing")
+        plan.write_text(plan.read_text() + "\n## 新范围\nT002")
+        self.assertIn("版本", self.cli("phase", "testing", fails=True))
+        self.assertIn("状态：developing", entry.read_text())
+
+    def test_receipt_rollback(self):
+        from unittest.mock import patch
+        import argparse
+        import change
+        entry = self.sample("large")
+        self.cli("phase", "requirements_review")
+        before = {p: p.read_bytes() for p in entry.parent.iterdir()}
+        replace = Path.replace
+
+        def fail_entry(tmp, target):
+            if target == entry:
+                raise OSError("simulated")
+            return replace(tmp, target)
+
+        args = argparse.Namespace(state="planning", confirmed="ok", topic=[], size=None)
+        with patch.object(Path, "replace", fail_entry), self.assertRaises(OSError):
+            change.phase(entry, change.read_record(entry), args)
+        self.assertEqual(before, {p: p.read_bytes() for p in entry.parent.iterdir()})
+
+    def test_doctor_and_completion(self):
+        self.create("demo", "--issue", "31")
+        entry = self.changes / "31-demo/readme.md"
+        self.assertIn("规模：large", entry.read_text())
+        self.commit()
+        other = self.root.parent / "feature"
+        self.git("worktree", "add", "-q", "-b", "feat/31-demo", str(other))
+        self.assertIn("已合并待验收", self.cli("doctor"))
+        text = entry.read_text().replace("状态：draft", "状态：done")
+        entry.write_text(text)
+        self.assertIn("验收", self.cli("list", fails=True))
+        entry.write_text(text.replace("合并：pending", "合并：merged").replace("验收：pending", "验收：passed")
+                         .replace("依据：无", "依据：test"))
+        entry.with_name("plan.md").write_text("- [ ] secret-value")
+        before = self.git("status", "--porcelain")
+        out = self.cli("doctor")
+        self.assertIn("已完成待清理", out)
+        self.assertIn("未勾选", out)
+        self.assertNotIn("secret-value", out)
+        self.assertEqual(before, self.git("status", "--porcelain"))
+        self.cli("doctor", cwd=other, fails=True)
+
+    def test_unmerged_doctor(self):
+        import re
+        self.create("demo", "--issue", "31")
+        entry = self.changes / "31-demo/readme.md"
+        entry.write_text(re.sub("更新日期：.*", "更新日期：2000-01-01", entry.read_text()))
+        self.commit()
+        self.git("branch", "feat/upstream")
+        other = self.root.parent / "feature"
+        self.git("worktree", "add", "-q", "-b", "feat/31-demo", str(other))
+        active = other / "specs/changes/31-demo/readme.md"
+        active.write_text(active.read_text().replace("基线分支：main", "基线分支：feat/upstream"))
+        self.git("-C", str(other), "-c", "user.name=Test", "-c", "user.email=test@example.org",
+                 "-c", "commit.gpgsign=false", "commit", "-qam", "divergent")
+        entry.write_bytes(active.read_bytes())
+        self.commit()
+        before = self.git("show-ref")
+        out = self.cli("doctor")
+        self.assertIn("14 天", out)
+        self.assertIn("依赖分支", out)
+        self.assertIn("合并关系待核实", out)
+        self.assertNotIn("已合并待验收", out)
+        self.assertEqual(before, self.git("show-ref"))
+        self.assertEqual(entry.read_bytes(), active.read_bytes())
+
+    def test_doctor_conflicting_records(self):
+        self.create("demo", "--issue", "31")
+        self.commit()
+        for name in ("one", "two"):
+            tree = self.root.parent / name
+            self.git("worktree", "add", "-q", "-b", name, str(tree))
+            entry = tree / "specs/changes/31-demo/readme.md"
+            entry.write_text(entry.read_text().replace("feat/31-demo", name))
+        self.assertIn("31-demo 多个候选冲突", self.cli("doctor"))
+
+    def test_skill_routes_and_links(self):
+        import re
+        root = CLI.parents[4]
+        agents = root / "AGENTS.md"
+        skills = sorted((root / ".agents/skills").glob("eta-*/SKILL.md"))
+        self.assertTrue(skills)
+        for skill in skills:
+            self.assertIn(f"]({skill.relative_to(root)})", agents.read_text())
+            self.assertIn(f"name: {skill.parent.name}\n", skill.read_text())
+        for page in [agents, root / "specs/changes/readme.md", *skills]:
+            for link in re.findall(r"\]\(([^ )]+)\)", page.read_text()):
+                if "://" not in link:
+                    self.assertTrue((page.parent / link.split("#")[0]).exists(), (page, link))
+        workflow = (root / ".agents/skills/eta-workflow/SKILL.md").read_text()
+        for name, count in [("Quick", 0), ("Small", 0), ("Medium", 1), ("Large", 2)]:
+            self.assertIn(f"| {name} | {count} |", workflow)
+
+    def test_large_version_and_wrong_branch(self):
+        entry = self.sample("large")
+        self.cli("phase", "requirements_review")
+        self.git("switch", "-qc", "feat/other")
+        self.cli("phase", "planning", "--confirmed", "ok", fails=True)
+        self.git("switch", "-q", "feat/31-demo")
+        self.cli("phase", "planning", "--confirmed", "ok")
+        entry.with_name("requirements.md").write_text("FR-001 changed")
+        entry.with_name("plan.md").write_text("T001")
+        self.assertIn("版本", self.cli("phase", "plan_review", fails=True))
+        self.cli("phase", "draft")
+        self.cli("phase", "requirements_review")
+        self.cli("phase", "planning", fails=True)
 
     def test_invalid_inputs(self):
         for args in [("../bad",), ("retry", "--issue", "0"), ("retry", "--branch", "a b")]:

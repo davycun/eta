@@ -1,5 +1,8 @@
 """Manage Eta change records and independent Git worktrees."""
 import argparse
+import hashlib
+import shutil
+import tempfile
 import re
 import secrets
 import subprocess
@@ -24,14 +27,68 @@ GATES = {("requirements_review", "planning"): "requirements",
          ("plan_review", "designing"): "plan"}
 
 
+SIZES = ("small", "medium", "large")
+VERSIONS = {"requirements": "需求版本", "plan": "计划版本"}
+
+
+def digest(content):
+    """Only task completion, evidence sections and generated receipts are mutable."""
+    content = re.sub(r"^## 进度与证据\n.*?(?=^## |\Z)", "", content, flags=re.M | re.S)
+    content = re.sub(r"^## 确认记录 · \d{4}-\d\d-\d\d\n\n[^\n]+\n?", "", content, flags=re.M)
+    content = re.sub(r"^- \[[xX]\] ", "- [ ] ", content, flags=re.M)
+    return hashlib.sha256(content.strip().encode()).hexdigest()
+
+
+def save_changes(changes, path, expected):
+    """Publish entry last. Restore earlier writes on an ordinary I/O failure."""
+    previous = {}
+    with tempfile.TemporaryDirectory(dir=path.parent) as folder:
+        for target, text in changes.items():
+            tmp = Path(folder) / target.name
+            tmp.write_text(text, encoding="utf-8")
+            if target.exists():
+                shutil.copymode(target, tmp)
+        try:
+            for target in changes:
+                tmp = Path(folder) / target.name
+                backup = tmp.with_suffix(".bak")
+                if target.exists():
+                    shutil.copy2(target, backup)
+                tmp.replace(target)
+                previous[target] = backup
+            if read_record(path)["状态"] != expected:
+                raise ValueError("状态回读不一致")
+        except Exception:
+            for target, backup in reversed(list(previous.items())):
+                if backup.exists():
+                    backup.replace(target)
+                else:
+                    target.unlink()
+            raise
+
+
 def phase(path, row, args):
     old, new = row["状态"], args.state
     if row["分支"] == "main":
         raise ValueError("请在独立需求分支上推进")
     size = row.get("规模")
-    if size not in ("small", "medium", "large"):
+    if size not in SIZES:
         raise ValueError("旧记录请沿用原流程，迁移前先确认")
-    if new not in TRANSITIONS.get(old, ()):
+    modern = row.get("流程版本") == "2"
+    if modern and row["执行"] not in ("active", "partial"):
+        raise ValueError("请先核实恢复条件并恢复执行")
+    updates = {"状态": new, "更新日期": str(date.today())}
+    if args.size:
+        if not modern or new != "draft" or SIZES.index(args.size) <= SIZES.index(size):
+            raise ValueError("仅新版退回 draft 时允许升级规模")
+        size = updates["规模"] = args.size
+    route = size if modern else "large"
+    allowed = TRANSITIONS.get(old, ())
+    if old == "draft":
+        allowed = ({"small": "developing", "medium": "planning", "large": "requirements_review"}[route],)
+    if route == "small" and old != "draft":
+        allowed = tuple(x for x in allowed if x != "planning")
+    if new not in allowed and not args.size:
         raise ValueError(f"不能从 {old} 进入 {new}")
     gate = GATES.get((old, new))
     if gate:
@@ -51,29 +108,46 @@ def phase(path, row, args):
     files = {key: path.with_name(key + ".md") for key in ("requirements", *docs)}
     if any(p.is_symlink() or (p.exists() and not p.is_file()) for p in files.values()):
         raise ValueError("专题文件不能是链接或目录")
-    required = ["requirements"]
-    if old not in ("draft", "requirements_review") and new != "draft":
+    required = [] if new == "draft" else ["requirements"]
+    if route != "small" and new not in ("draft", "requirements_review", "planning"):
         required.append("plan")
+    changes = {}
+    if modern and new in ("draft", "planning"):
+        updates["计划版本"] = "无"
+        if new == "draft" or route == "medium":
+            updates["需求版本"] = "无"
     for key in required:
         content = files[key].read_text(encoding="utf-8")
-        if not content.strip() or content.strip() == (ASSETS / files[key].name).read_text(encoding="utf-8").strip():
+        version = digest(content)
+        templates = [files[key].name] + (["small.md"] if key == "requirements" else [])
+        if version == digest("") or any(version == digest((ASSETS / t).read_text(encoding="utf-8"))
+                                        for t in templates):
             raise ValueError(f"请先完善 {key}.md")
+        if modern and route != "small" and not (route == "medium" and new == "planning"):
+            field = VERSIONS[key]
+            if new == "requirements_review" or (new == "plan_review" and (key == "plan" or route == "medium")):
+                updates[field] = version
+            elif row.get(field) != version:
+                raise ValueError(f"{key}.md 版本已变化，请退回并重新送审")
+        if gate and (key == gate or route == "medium"):
+            receipt = args.confirmed.strip() + (f"（版本 {version}）" if modern else "")
+            changes[files[key]] = content + f"\n## 确认记录 · {date.today()}\n\n{receipt}\n"
     if new == "planning":
         topics.add("plan")
     for key in sorted(topics):
         if not files[key].exists():
-            with files[key].open("x", encoding="utf-8") as f:
-                f.write((ASSETS / files[key].name).read_text(encoding="utf-8"))
-    if gate:
-        with files[gate].open("a", encoding="utf-8") as f:
-            f.write(f"\n## 确认记录 · {date.today()}\n\n{args.confirmed.strip()}\n")
+            changes[files[key]] = (ASSETS / files[key].name).read_text(encoding="utf-8")
     links = [f"- [{title}]({key}.md)" for key, title in docs.items()
-             if files[key].exists() and f"]({key}.md)" not in entry]
+             if (files[key].exists() or files[key] in changes) and f"]({key}.md)" not in entry]
     if links:
         entry = entry.replace("## 文档导航\n", "## 文档导航\n\n" + "\n".join(links) + "\n", 1)
-    entry = entry.replace(f"- 状态：{old}\n", f"- 状态：{new}\n", 1)
-    entry = re.sub(r"^- 更新日期：.*$", f"- 更新日期：{date.today()}", entry, count=1, flags=re.M)
-    path.write_text(entry, encoding="utf-8")
+    header, body = entry.split("\n## ", 1)
+    for field, value in updates.items():
+        header, count = re.subn(rf"^- {field}：.*$", f"- {field}：{value}", header, flags=re.M)
+        if count != 1 and (modern or field != "更新日期"):
+            raise ValueError(f"请核对字段 {field}")
+    changes[path] = header + "\n## " + body
+    save_changes(changes, path, new)
     print(f"{old} → {new}，请同步当前接续点 {path}")
 
 
@@ -88,13 +162,22 @@ def git(*args, cwd=None):
 def read_record(path):
     header = path.read_text(encoding="utf-8").split("\n## ", 1)[0]
     fields = {}
-    for key, value in re.findall(r"^- (编号|状态|分支|负责人|Issue|规模)：(.*)$", header, re.M):
+    for key, value in re.findall(r"^- (编号|状态|分支|负责人|Issue|规模|流程版本|更新日期|执行|合并|验收|验收依据|合并依据|需求版本|计划版本|基线分支|基线提交)：(.*)$", header, re.M):
         if key in fields:
             raise ValueError(f"{path} 重复字段 {key}")
         fields[key] = value.strip()
     if (fields.get("编号") != path.parent.name or fields.get("状态") not in STATES
             or not fields.get("分支") or not fields.get("负责人") or not fields.get("Issue")):
         raise ValueError(f"请核对 {path} 的编号、状态、分支、负责人和 Issue")
+    if "流程版本" in fields:
+        if (fields["流程版本"] != "2" or fields.get("执行") not in ("active", "partial", "blocked", "paused")
+                or fields.get("验收") not in ("pending", "passed", "failed")
+                or fields.get("合并") not in ("pending", "merged")):
+            raise ValueError("请核对流程版本及执行、验收、合并字段")
+        if fields["状态"] == "done" and (
+                fields["验收"] != "passed" or fields["合并"] != "merged"
+                or any(fields.get(k, "无") in ("", "无") for k in ("验收依据", "合并依据"))):
+            raise ValueError("done 需要验收通过和合并依据")
     return fields
 
 
@@ -159,7 +242,7 @@ def create(root, records, args, *, destination=None):
                                   base=args.base, commit=commit,
                                   title=args.title, owner=args.owner, kind=args.kind,
                                   modules=args.modules, size=args.size)
-    files = {"requirements.md": asset("requirements")}
+    files = {"requirements.md": asset("small" if args.size == "small" else "requirements")}
     files["readme.md"] = entry
     target.mkdir()
     for name, content in files.items():
@@ -181,7 +264,7 @@ def main():
     new.add_argument("--branch")
     new.add_argument("--base", default="main", help="本地基线分支，默认 main")
     new.add_argument("--kind", choices=["feat", "fix", "refactor", "docs", "test", "chore"], default="feat")
-    new.add_argument("--size", choices=["small", "medium", "large"], default="small")
+    new.add_argument("--size", choices=SIZES, default="large")
     start = commands.add_parser("start", parents=[new], help="同步 main 并创建独立工作树")
     start.set_defaults(preview=False, check_base=False)
     start.add_argument("--redis-range", default="3-15")
@@ -192,9 +275,11 @@ def main():
     mode = new.add_mutually_exclusive_group()
     mode.add_argument("--preview", action="store_true", help="只输出建议分支名，不写入文件")
     mode.add_argument("--check-base", action="store_true", help="登记前核对需求分支、工作区和本地基线")
+    commands.add_parser("doctor", help="只读核对本地 main 和已登记工作树")
     commands.add_parser("list")
     commands.add_parser("current")
     step = commands.add_parser("phase", help="推进当前需求并按需生成文档")
+    step.add_argument("--size", choices=SIZES, help="退回 draft 并升级规模")
     step.add_argument("state", choices=TRANSITIONS)
     step.add_argument("--confirmed", help="用户明确确认后的摘要")
     step.add_argument("--topic", action="append", choices=TOPICS, default=[])
@@ -203,6 +288,11 @@ def main():
     root = Path(git("rev-parse", "--show-toplevel")) / "specs" / "changes"
     if not root.is_dir() or root.is_symlink() or root.parent.is_symlink():
         raise ValueError("请在包含 specs/changes 的 Eta 工作树运行")
+    if args.command == "doctor":
+        sys.dont_write_bytecode = True
+        from doctor import inspect_changes
+        inspect_changes(root, git, read_record, TERMINAL)
+        return
     if args.command == "start":
         args.title = args.title or args.slug
         args.modules = args.modules or args.slug
