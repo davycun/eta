@@ -153,7 +153,7 @@ node "$SCRIPT" verify repairs
 - [eta-dept](eta-dept/SKILL.md)　部门与组织树
 - [eta-role](eta-role/SKILL.md)　角色与用户关系
 - [eta-authorize](eta-authorize/SKILL.md)　数据权限与资源授权
-- [eta-menu](eta-menu/SKILL.md)　菜单、页面与功能点
+- [eta-menu](eta-menu/SKILL.md)　菜单、新页签链接、页面与功能点
 
 ### 文件与集成
 

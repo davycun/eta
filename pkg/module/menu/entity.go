@@ -13,11 +13,12 @@ import (
 const (
 	Function Type = "function"
 	Page     Type = "page"
+	Blank    Type = "blank"
 	Classify Type = "classify"
 )
 
 var (
-	DefaultColumns = append(entity.DefaultVertexColumns, "namespace", "parent_id", "type", "name", "api", "alias", "icon", "order")
+	DefaultColumns = append(entity.DefaultVertexColumns, "namespace", "parent_id", "type", "url", "name", "api", "alias", "icon", "order")
 )
 
 type Type string
@@ -27,6 +28,7 @@ type Menu struct {
 	Namespace string        `json:"namespace" gorm:"column:namespace;comment:命名空间;not null" binding:"required"`
 	ParentId  string        `json:"parent_id,omitempty" gorm:"column:parent_id;comment:菜单父ID"`
 	Type      Type          `json:"type,omitempty" gorm:"column:type;comment:菜单类型;not null"`
+	Url       string        `json:"url,omitempty" gorm:"column:url;comment:新页签地址"`
 	Api       ApiList       `json:"api,omitempty" gorm:"column:api;serializer:json;comment:菜单访问地址"`
 	Name      string        `json:"name,omitempty" gorm:"column:name;comment:菜单名称;not null"`
 	Alias     string        `json:"alias,omitempty" gorm:"column:alias;comment:菜单别名"`
