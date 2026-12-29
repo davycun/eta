@@ -1,12 +1,14 @@
-//go:build cgo && eta_sql_integration
+//go:build eta_sql_integration
 
 package customsql_test
 
 import (
 	"bytes"
 	"encoding/json"
-	"github.com/xuri/excelize/v2"
+	"os"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -19,6 +21,7 @@ import (
 	"github.com/davycun/eta/pkg/module/customsql"
 	"github.com/davycun/eta/pkg/module/template"
 	"github.com/stretchr/testify/require"
+	"github.com/xuri/excelize/v2"
 )
 
 // 经 Eta 正常启动和已有 APP 的标准迁移接口验证，不手工注册 SQL 路由或数据库模型。
@@ -100,7 +103,17 @@ func TestSQLHTTP(t *testing.T) {
 	folder := post("/sql/folder", M{"name": code}, 200).(M)
 	parent := folder["id"]
 	t.Cleanup(func() { require.NoError(t, db.Where("id=?", parent).Delete(&customsql.Folder{}).Error) })
+	rounds := 0
+	switch os.Getenv("ETA_SQL_SAMPLE") {
+	case "yes":
+		rounds = 5
+	case "round":
+		rounds = 1
+	}
 	sql := "SELECT label FROM " + name + " WHERE label=:label"
+	if rounds > 0 {
+		sql = "SELECT a.label FROM " + name + " a JOIN " + name + " b ON a.label=b.label WHERE a.label=:label GROUP BY a.label"
+	}
 	params := M{"label": "sale"}
 	post("/sql/query", M{"sql": "SELECT * FROM t_sql_query"}, 403)
 	result := post("/sql/query", M{"sql": sql, "params": params}, 200).(M)
@@ -121,6 +134,43 @@ func TestSQLHTTP(t *testing.T) {
 	post("/sql/publish", M{"id": id}, 200)
 	result = post("/sql/execute", M{"code": code, "params": params}, 200).(M)
 	require.Equal(t, []any{[]any{"sale"}}, result["rows"])
+	if rounds > 0 {
+		for _, workers := range []int{1, 8} {
+			for round := 0; round < rounds; round++ {
+				samples := make([]time.Duration, 1000)
+				var wg sync.WaitGroup
+				start := time.Now()
+				for n := 0; n < workers; n++ {
+					wg.Go(func() {
+						for i := n; i < len(samples); i += workers {
+							req := M{"id": id, "params": M{"label": []string{"sale", "other"}[i%2]}}
+							before := time.Now()
+							w := http_tes.PerformRequest("POST", "/sql/execute", headers, req)
+							samples[i] = time.Since(before)
+							var response struct {
+								Success bool
+								Result  struct{ Rows [][]string }
+							}
+							if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &response) != nil || !response.Success || len(response.Result.Rows) != 1-i%2 {
+								t.Errorf("execute status %d", w.Code)
+								return
+							}
+						}
+					})
+				}
+				wg.Wait()
+				elapsed := time.Since(start)
+				slices.Sort(samples)
+				t.Logf("HTTP workers=%d p95=%v rps=%.1f", workers, samples[949], 1000/elapsed.Seconds())
+				if t.Failed() {
+					t.FailNow()
+				}
+			}
+		}
+	}
+	other := post("/sql/execute", M{"id": id, "params": M{"label": "other"}}, 200).(M)
+	require.Empty(t, other["rows"])
+	post("/sql/execute", M{"id": id}, 400)
 	history := post("/sql/history", M{"id": id}, 200).([]any)
 	require.Len(t, history, 1)
 	require.Equal(t, id, history[0].(M)["query_id"])

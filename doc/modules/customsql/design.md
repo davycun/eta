@@ -1,6 +1,6 @@
 # 自定义 SQL 技术设计
 
-Eta 在 pkg/module/init.go 调用 customsql.InitModule，通过 Gin 注册 [17 个专用操作](api.md)。[四个实体](database.md) 嵌入 BaseEntity，由 EntityConfig 注册至 APP 库，统一迁移。禁用通用 CRUD，防止绕过版本与权限检查。控制器使用 controller.Success 和 controller.Fail，文件下载直接写 XLSX。依赖 PostgreSQL 和 CGO，关闭 CGO 时不注册路由。解析器 pg_query_go/v6 v6.1.0 使用 BSD 三条款，分发保留许可证与底层组件声明。
+Eta 在 pkg/module/init.go 调用 customsql.InitModule，通过 Gin 注册 [17 个专用操作](api.md)。[四个实体](database.md) 嵌入 BaseEntity，由 EntityConfig 注册至 APP 库，统一迁移。禁用通用 CRUD，防止绕过版本与权限检查。控制器使用 controller.Success 和 controller.Fail，文件下载直接写 XLSX。仅支持 PostgreSQL。路由和实体初始化不受 CGO 开关影响。解析器 pg_query_go/v6 v6.1.0 使用 BSD 三条款，分发保留许可证与底层组件声明。
 
 Template 公共授权当前固定返回 true。联调时另查当前 APP 就绪模板、物理名唯一性、创建者和 Read 授权。正式函数接入并验证前不开放生产菜单。
 
@@ -135,3 +135,9 @@ sequenceDiagram
 ```
 
 进程内最多保留 32 个任务。失败清理临时目录，完成或失败一小时后删除任务。进程异常退出可能遗留文件，部署时需要受限临时目录和清理策略。重启后需重新提交。停用时先撤销菜单并等待在途任务结束，保留定义和历史。服务内部会话与执行器不提供下游直接调用，集成方式见[开发指南](development.md)。
+
+## 编译复用与构建选择
+
+dispatch 校验操作后，prepare 读取已发布版本，execute 及按 ID 或 code 导出才复用编译。save、直接查询和调试走完整编译。按 APP、连接池、schema、定义、版本和 SQL 隔离词法结果，再按展开后的参数化文本区分分支与数组长度。每次重新绑定，allow 仍校验全部表，之后才可 run 或 submit。仅缓存不可变结构，规则随进程更新。在同一次模板授权查询中读取模板 ID、行 xmin、pg_class 和 pg_attribute 的目录版本核对来源，版本变化或无法核实时重新编译。容量和并发均受限，关闭编译缓存不影响结果缓存。
+
+两种构建共用 AST 策略。WASM 调用串行复用运行时，执行和等待总数最多 8。原生走 CGO，无 CGO 使用内嵌 WASM。解析失败拒绝执行，禁止将原始 SQL 直接交给数据库。

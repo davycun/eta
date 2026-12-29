@@ -67,5 +67,5 @@ def register(paths, schemas):
             if code not in ("401", "403"):
                 responses[code]["content"] = content(ref("Error"))
         paths["/sql/" + op] = {"post": dict(summary=title, tags=["CustomSQL"], operationId="SQL_" + op,
-            description="Eta 内置 SQL 操作，依赖 CGO 和 PostgreSQL。", requestBody=dict(required=True, content=content(body)),
+            description="Eta 内置 SQL 操作，使用 PostgreSQL，支持原生和 WASM 解析。", requestBody=dict(required=True, content=content(body)),
             responses=responses)}

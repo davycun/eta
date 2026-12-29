@@ -1,5 +1,3 @@
-//go:build cgo
-
 package customsql
 
 import (
@@ -99,7 +97,13 @@ func (b *server) dispatch(c *gin.Context, s *session, op string) (out any, err e
 				return nil, denied
 			}
 		}
+		if err := c.Request.Context().Err(); err != nil {
+			return nil, err
+		}
 		q, e := s.prepare(source, r)
+		if err := c.Request.Context().Err(); err != nil {
+			return nil, err
+		}
 		a.QueryID = q.id
 		a.Code = q.code
 		a.Version = q.version

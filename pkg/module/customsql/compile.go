@@ -1,15 +1,14 @@
-//go:build cgo
-
 package customsql
 
 import (
 	"errors"
 	"fmt"
-	pg "github.com/pganalyze/pg_query_go/v6"
-	pr "google.golang.org/protobuf/reflect/protoreflect"
 	"regexp"
 	"sort"
 	"strings"
+
+	pg "github.com/pganalyze/pg_query_go/v6"
+	pr "google.golang.org/protobuf/reflect/protoreflect"
 )
 
 var (
@@ -26,15 +25,28 @@ type statement struct {
 	tables []string
 }
 
-// scan 只将 PostgreSQL 识别出的块注释和冒号作为指令，保留字面量内容。
-func expand(src string, params, system map[string]any, validate bool) (string, []any, error) {
+func bind(src string, params, system map[string]any, validate bool, tokens *pg.ScanResult) (*pg.ScanResult, string, []any, error) {
+	for k := range params {
+		if strings.HasPrefix(k, "ctx.") || k == "ctx" {
+			return nil, "", nil, invalid
+		}
+	}
 	if len(src) > 65536 || strings.ContainsRune(src, 0) {
-		return "", nil, invalid
+		return nil, "", nil, invalid
 	}
-	tokens, e := pg.Scan(src)
-	if e != nil {
-		return "", nil, invalid
+	if tokens == nil {
+		var e error
+		tokens, e = scanSQL(src)
+		if e != nil {
+			return nil, "", nil, e
+		}
 	}
+	sql, args, e := expand(src, params, system, validate, tokens)
+	return tokens, sql, args, e
+}
+
+// 只将 PostgreSQL 识别出的块注释和冒号作为指令，保留字面量内容。
+func expand(src string, params, system map[string]any, validate bool, tokens *pg.ScanResult) (string, []any, error) {
 	stack := []bool{true}
 	var out strings.Builder
 	var args []any
@@ -118,18 +130,20 @@ func expand(src string, params, system map[string]any, validate bool) (string, [
 }
 
 func compile(src, schema string, params, system map[string]any, validate bool) (statement, error) {
-	var q statement
-	for k := range params {
-		if strings.HasPrefix(k, "ctx.") || k == "ctx" {
-			return q, invalid
-		}
+	_, sql, args, e := bind(src, params, system, validate, nil)
+	if e != nil {
+		return statement{}, e
 	}
-	sql, args, e := expand(src, params, system, validate)
+	return rewrite(sql, schema, args)
+}
+
+func rewrite(sql, schema string, args []any) (statement, error) {
+	var q statement
+	tree, e := parseSQL(sql)
 	if e != nil {
 		return q, e
 	}
-	tree, e := pg.Parse(sql)
-	if e != nil || len(tree.Stmts) != 1 || schema == "" {
+	if len(tree.Stmts) != 1 || schema == "" {
 		return q, invalid
 	}
 	root := tree.Stmts[0].Stmt.GetSelectStmt()
@@ -203,9 +217,9 @@ func compile(src, schema string, params, system map[string]any, validate bool) (
 	}) || len(physical) == 0 {
 		return q, invalid
 	}
-	q.text, e = pg.Deparse(tree)
+	q.text, e = deparseSQL(tree)
 	if e != nil {
-		return q, invalid
+		return q, e
 	}
 	q.args = args
 	for name := range physical {

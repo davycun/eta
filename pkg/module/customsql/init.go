@@ -1,8 +1,8 @@
-//go:build cgo
-
 package customsql
 
 import (
+	"os"
+
 	"github.com/davycun/eta/pkg/common/global"
 	"github.com/davycun/eta/pkg/module/setting"
 )
@@ -12,6 +12,9 @@ func InitModule() {
 	setting.AddDefaultIgnoreLogUri("POST@^/sql/.*")
 	setting.AddDefaultIgnoreLoadTableUri("POST@^/sql/.*")
 	b := &server{cache: map[[32]byte]entry{}, jobs: map[string]*job{}}
+	if os.Getenv("ETA_SQL_COMPILE_CACHE") != "0" {
+		b.plans = &planCache{}
+	}
 	group := global.GetGin().Group("/sql")
 	group.POST("/query", b.handle("query"))
 	group.POST("/tables", b.handle("tables"))

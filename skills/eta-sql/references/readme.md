@@ -1,8 +1,8 @@
 # 自定义 SQL
 
-适用于启用 CGO 的 PostgreSQL 应用。单表操作优先使用通用接口。多表只读报表可直接查询，或保存为按 ID 或 code 执行的预定义查询。
+适用于 PostgreSQL 应用。启用或关闭 CGO 均提供全部 17 个操作。单表操作优先使用通用接口。多表只读报表可直接查询，或保存为按 ID 或 code 执行的预定义查询。
 
-1. 先核对[服务端接入条件](development.md)，通过 Eta 登录获取当前 APP 的 Authorization。关闭 CGO 时没有 /sql 路由。
+1. 先核对[服务端接入条件](development.md)，通过 Eta 登录获取当前 APP 的 Authorization。升级原本关闭 CGO 的服务时，先检查新增的 /sql 路由、APP 迁移和菜单授权。
 2. POST /sql/tables 查看允许访问的物理表与字段。假设存在 d_sales 和 amount，先通过 [即时查询](examples.md) 验证少量数据。
 3. 使用 [save、debug、publish](api.md) 依次保存草稿、调试、发布。首次发布返回 version 1。对同一 code 调用 execute 检查结果。变更超时先查看 history，避免重复发布。
 4. 导出时按同一条件提交 export，取得任务 ID，轮询 progress，完成后 download。不要把分页预览当成整份报表。
