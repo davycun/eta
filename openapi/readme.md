@@ -1,6 +1,6 @@
 # Eta 接口契约工具
 
-[自定义 SQL](../doc/modules/customsql/api.md) 的机器契约由 custom_sql.py 生成，使用 CGO 构建时随 Eta 初始化。
+[自定义 SQL](../doc/modules/customsql/api.md) 的机器契约由 custom_sql.py 生成，启用或关闭 CGO 均随 Eta 初始化。
 
 [通用 API 参考](../doc/api/readme.md) · [OpenAPI 3.0.3 JSON](openapi.json) · [运行时发现需求](../specs/api-discovery/readme.md)
 

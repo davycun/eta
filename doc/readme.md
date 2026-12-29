@@ -1,6 +1,6 @@
 # Eta 开发指南
 
-- [自定义 SQL 查询与报表](modules/customsql/readme.md)（PostgreSQL 和 CGO）
+- [自定义 SQL 查询与报表](modules/customsql/readme.md)（PostgreSQL，支持原生和 WASM 解析）
 
 [项目首页](../readme.md) · [AI 技能安装指南](../skills/readme.md) · [本地运行](../readme.md#快速开始) · [前端接入](client.md) · [接口路径索引](routes.md) · [架构与源码](architecture.md)
 

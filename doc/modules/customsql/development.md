@@ -1,6 +1,18 @@
 # Go 项目接入
 
-Eta 在 pkg/module/init.go 的 InitModules 中调用 customsql.InitModule。构建时启用 CGO 并提供 C 编译器，保留 pg_query_go/v6 及底层组件的许可声明。关闭 CGO 时不注册 /sql 路由。查询只支持 PostgreSQL。
+Eta 在 pkg/module/init.go 的 InitModules 中调用 customsql.InitModule。查询只支持 PostgreSQL。
+
+## 构建与升级
+
+在宿主项目主包目录执行 `CGO_ENABLED=1 go build .` 使用原生解析器，需要 C 编译器。执行 `CGO_ENABLED=0 go build .` 使用内嵌的 go-pgquery 和 wazero，无需外部解析服务。两种模式均注册全部 17 个操作。首次解析会初始化 WASM 实例，需预留启动时间和内存。为控制内存，WASM 解析器一次运行一个调用，执行和等待合计上限 8，满载时返回 429。缓存命中时无需等待解析器，数据库执行仍可并发。直接查询密集或冷启动敏感时优先使用原生构建。初始化异常返回通用错误，检查服务端日志，禁止绕过校验直接执行 SQL。
+
+原来关闭 CGO 的应用升级前，请排查宿主自定义的同名路由和网关转发，确认 APP 迁移与菜单授权。关闭 CGO 已不能停用接口。分发时保留 pg_query_go/v6 及底层组件声明。WASM 构建还需随附 go-pgquery 的 LICENSE、NOTICE.txt 和相关运行时许可。
+
+## 编译缓存
+
+默认开启。启动前设置 `ETA_SQL_COMPILE_CACHE=0` 可单独关闭，重启后生效。每个模块实例最多保留 128 项，每项最多 512 个词法单元、32 个物理表，键与编译文本等字符串合计上限 32 KiB。超限正常执行但不写入缓存。每个已发布版本只保留最近一种展开形态。高频切换分支或数组长度可能重新编译。
+
+执行已发布查询及按 ID 或 code 导出可复用编译结果。每次仍绑定新值、核对 APP 和来源版本并检查权限。直接查询、直接导出、调试和保存校验不复用。结果缓存独立由 `cache_ttl` 控制，执行日志中的命中字段仅表示结果缓存。排查数据新鲜度时先检查发布版本和结果缓存设置。
 
 ## 迁移与权限
 

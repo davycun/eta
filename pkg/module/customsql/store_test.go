@@ -1,5 +1,3 @@
-//go:build cgo
-
 package customsql
 
 import (
@@ -34,7 +32,10 @@ func TestLifecycle(t *testing.T) {
 	require.NoError(t, e)
 	require.NoError(t, migrate.NewMigrator(g, &ctx.Context{}).Migrate(&Folder{}, &Query{}, &Version{}, &ExecutionLog{}))
 	allowed := true
+
 	s := &session{user: "A", app: "A", db: g, schema: schema, allow: func(tables []string) bool { return allowed && len(tables) == 1 && tables[0] == "d_sales" }}
+	s.plans = &planCache{}
+	s.authorize = func(names []string) (string, bool) { return "v1", s.allow(names) }
 	folderResult, e := s.save("folder", Request{Name: "Demo"})
 	require.NoError(t, e)
 	parent := folderResult.(*Folder).ID
@@ -117,6 +118,12 @@ func TestLifecycle(t *testing.T) {
 	var entries []ExecutionLog
 	require.NoError(t, s.table("t_sql_log").Find(&entries).Error)
 	require.Len(t, entries, 2)
+	c, _ := gin.CreateTestContext(httptest.NewRecorder())
+	cancelled, cancel := context.WithCancel(context.Background())
+	cancel()
+	c.Request = httptest.NewRequestWithContext(cancelled, "POST", "/sql/execute", strings.NewReader(`{"code":"sales"}`))
+	_, e = b.dispatch(c, s, "execute")
+	require.ErrorIs(t, e, context.Canceled)
 	j := job{app: s.app, user: s.user, dept: "sales", source: "execute", id: id, tables: q.tables}
 	s.system = map[string]any{"dept_id": "sales"}
 	s.permit = func(string) bool { return true }
@@ -149,4 +156,34 @@ func TestRepeatMigration(t *testing.T) {
 		return rollback
 	})
 	require.ErrorIs(t, e, rollback)
+}
+
+func TestCatalogRevision(t *testing.T) {
+	db := localDB(t)
+	g, e := gorm.Open(postgres.New(postgres.Config{Conn: db}), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
+	require.NoError(t, e)
+	_, e = db.Exec("CREATE TEMPORARY TABLE d_revision (id integer)")
+	require.NoError(t, e)
+	var schema string
+	require.NoError(t, db.QueryRow("SELECT nspname FROM pg_namespace WHERE oid=pg_my_temp_schema()").Scan(&schema))
+	s := cachedSession()
+	s.authorize = func(names []string) (string, bool) {
+		var value string
+		require.NoError(t, g.Raw("SELECT "+catalogRevision, schema, names, len(names)).Row().Scan(&value))
+		require.NotEmpty(t, value)
+		return value, true
+	}
+	k := planKey{schema: schema, src: "select * from d_revision"}
+	_, e = s.published(k, nil)
+	require.NoError(t, e)
+	old := s.plans.get(k)
+	require.NotNil(t, old)
+	_, e = s.published(k, nil)
+	require.NoError(t, e)
+	require.Same(t, old, s.plans.get(k))
+	_, e = db.Exec("ALTER TABLE d_revision RENAME COLUMN id TO code")
+	require.NoError(t, e)
+	_, e = s.published(k, nil)
+	require.NoError(t, e)
+	require.NotSame(t, old, s.plans.get(k))
 }

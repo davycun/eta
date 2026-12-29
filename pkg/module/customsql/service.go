@@ -1,11 +1,13 @@
-//go:build cgo
-
 package customsql
 
 import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
+	"strings"
+	"sync"
+	"time"
+
 	"github.com/davycun/eta/pkg/common/ctx"
 	"github.com/davycun/eta/pkg/common/dorm"
 	"github.com/davycun/eta/pkg/eta/constants"
@@ -13,12 +15,11 @@ import (
 	"github.com/davycun/eta/pkg/module/menu"
 	"github.com/davycun/eta/pkg/module/template"
 	"gorm.io/gorm"
-	"strings"
-	"sync"
-	"time"
 )
 
 type session struct {
+	plans             *planCache
+	authorize         func([]string) (string, bool)
 	db                *gorm.DB
 	schema, app, user string
 	system            map[string]any
@@ -26,11 +27,14 @@ type session struct {
 	allow             func([]string) bool
 	permit            func(string) bool
 }
+
 type entry struct {
 	data  Result
 	until time.Time
 }
+
 type server struct {
+	plans *planCache
 	mu    sync.Mutex
 	cache map[[32]byte]entry
 	jobs  map[string]*job
@@ -51,6 +55,7 @@ func access(ct *ctx.Context, op string) bool {
 	}
 	return false
 }
+
 func (b *server) open(ct *ctx.Context) (*session, error) {
 	db := ct.GetAppGorm()
 	if db == nil || ct.GetContextUserId() == "" || ct.GetContextAppId() == "" || db.Dialector.Name() != "postgres" {
@@ -60,8 +65,13 @@ func (b *server) open(ct *ctx.Context) (*session, error) {
 	if !identifier.MatchString(s.schema) || strings.HasPrefix(s.schema, "pg_") || s.schema == "information_schema" {
 		return nil, denied
 	}
+	s.plans = b.plans
+	s.authorize = func(names []string) (string, bool) { return checkTables(ct, names, true) }
 	s.permit = func(op string) bool { return access(ct, op) }
-	s.allow = func(names []string) bool { return permittedTables(ct, names) }
+	s.allow = func(names []string) bool {
+		_, ok := checkTables(ct, names, false)
+		return ok
+	}
 	edges, e := auth.FetchUserAuth2RoleAll(db, resource, s.user, resource)
 	if e != nil {
 		return nil, denied
@@ -119,12 +129,22 @@ func (s *session) prepare(op string, r Request) (prepared, error) {
 			return out, invalid
 		}
 	}
-	q, e := compile(def.SQL, s.schema, r.Params, s.system, false)
+	var q statement
+	var e error
+	if op == "execute" && s.plans != nil {
+		pool, err := s.db.DB()
+		if err != nil {
+			return out, failed
+		}
+		q, e = s.published(planKey{pool, s.app, s.schema, out.id, def.SQL, out.version}, r.Params)
+	} else {
+		q, e = compile(def.SQL, s.schema, r.Params, s.system, false)
+		if e == nil && !s.allow(q.tables) {
+			e = denied
+		}
+	}
 	if e != nil {
 		return out, e
-	}
-	if !s.allow(q.tables) {
-		return out, denied
 	}
 	out.statement = q
 	out.def = def
@@ -166,6 +186,7 @@ func (b *server) run(c context.Context, s *session, q prepared, p Page, a *Execu
 	}
 	return data, e
 }
+
 func safe(e error) string {
 	switch e {
 	case nil:
@@ -176,6 +197,7 @@ func safe(e error) string {
 		return failed.Error()
 	}
 }
+
 func (s *session) record(a ExecutionLog, start time.Time, e error) {
 	a.BaseEntity = s.base()
 	a.App = s.app
@@ -188,31 +210,60 @@ func (s *session) record(a ExecutionLog, start time.Time, e error) {
 
 // 联调期间公共函数仍为占位，先按当前 APP 的就绪模板和资源授权限制来源。
 // 正式 Template 实现接入后由其统一处理物理名匹配及授权。
-func permittedTables(ct *ctx.Context, names []string) bool {
+func checkTables(ct *ctx.Context, names []string, track bool) (string, bool) {
 	if len(names) == 0 {
-		return false
+		return "", false
 	}
 	ok, e := template.HasTablePermission(ct, names, auth.Read)
 	if e != nil || !ok {
-		return false
+		return "", false
 	}
-	models, e := visibleTemplates(ct)
+	var tracked []string
+	if track && len(names) <= 32 {
+		tracked = names
+	}
+	models, e := loadTemplates(ct, tracked)
+	if e != nil && len(tracked) > 0 {
+		// 元数据读取异常时重新执行完整授权，禁止复用。
+		models, e = visibleTemplates(ct)
+	}
 	if e != nil {
-		return false
+		return "", false
 	}
+	var revision strings.Builder
 	for _, name := range names {
-		if _, ok := models[name]; !ok {
-			return false
+		model, found := models[name]
+		if !found {
+			return "", false
+		}
+		if model.Revision != "" {
+			revision.WriteString(model.Revision)
+			revision.WriteByte(';')
 		}
 	}
-	return true
+	return revision.String(), true
 }
 
-// 一次读取模板和授权。同名模板不能唯一确定物理来源，全部排除。
-func visibleTemplates(ct *ctx.Context) (map[string]template.Template, error) {
+type visibleModel struct {
+	template.Template
+	Revision string
+}
+
+func visibleTemplates(ct *ctx.Context) (map[string]visibleModel, error) {
+	return loadTemplates(ct, nil)
+}
+
+func loadTemplates(ct *ctx.Context, names []string) (map[string]visibleModel, error) {
 	db, uid := ct.GetAppGorm(), ct.GetContextUserId()
-	var models []template.Template
-	if e := dorm.Table(db, constants.TableTemplate).Select("id", "creator_id", "code", "table", "status", "title").Find(&models).Error; e != nil {
+	var models []visibleModel
+	query := dorm.Table(db, constants.TableTemplate)
+	const fields = `id,creator_id,code,"table",status,title`
+	if len(names) > 0 {
+		query = query.Select(fields+`, xmin::text||':'||id||':'||`+catalogRevision+` AS revision`, dorm.GetDbSchema(db), names, len(names))
+	} else {
+		query = query.Select(fields)
+	}
+	if e := query.Find(&models).Error; e != nil {
 		return nil, e
 	}
 	grants, e := auth.FetchUserAuth2Role(db, constants.TableTemplate, uid, constants.TableTemplate, auth.Read)
@@ -224,7 +275,7 @@ func visibleTemplates(ct *ctx.Context) (map[string]template.Template, error) {
 		readable[g.FromId] = true
 	}
 	seen := map[string]bool{}
-	result := map[string]template.Template{}
+	result := map[string]visibleModel{}
 	for _, m := range models {
 		name := m.GetTableName()
 		if seen[name] {

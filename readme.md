@@ -4,7 +4,7 @@
 
 Eta 是一个用 Go 编写、基于 Gin 和 GORM 的 Web 应用框架。仓库提供了可直接启动的后台服务，内置应用管理、组织与权限、动态表单、数据查询、文件存储和变更订阅等模块。
 
-[快速开始](#快速开始) · [架构与目录](#架构与目录) · [实体与数据库](#实体与数据库) · [接口实战](#接口实战) · [功能模块](#功能模块) · [扩展开发](#扩展开发) · [测试与诊断](#测试与诊断)
+[快速开始](#快速开始) · [推荐构建方式](#推荐构建方式) · [架构与目录](#架构与目录) · [实体与数据库](#实体与数据库) · [接口实战](#接口实战) · [功能模块](#功能模块) · [扩展开发](#扩展开发) · [测试与诊断](#测试与诊断)
 
 ## 快速开始
 
@@ -100,6 +100,47 @@ docker compose -p eta-local -f .local/docker-compose.yml down
 - 端口冲突时同步修改 [Compose](examples/local/docker-compose.yml) 的宿主机端口和 Eta 连接端口。已有本地 Compose 项目时，沿用其项目名和启动方式，避免对同一数据目录启动两套容器。
 - 排查依赖启动失败可运行 `docker compose -p eta-local -f .local/docker-compose.yml logs --tail=60 postgres redis`。PostgreSQL 初始化变量只在空数据目录生效，已初始化的数据库需要按原凭据连接或在库内修改密码。
 - 使用达梦数据库可参考 [Dev Container 配置](.devcontainer/config.yml) 和 [Compose 文件](.devcontainer/docker-compose.yml)。
+
+### 推荐构建方式
+
+**生产环境推荐启用 CGO**，尤其适合对冷启动、内存占用敏感或频繁执行即时 SQL 查询的服务。原生解析器需要在构建机上安装 C 编译器。若构建环境没有 C 编译器，或希望简化交叉编译，可关闭 CGO，使用内嵌的 WASM 解析器。
+
+在仓库根目录选择一条命令执行。
+
+```sh
+# 推荐：原生解析器
+CGO_ENABLED=1 go build -o eta .
+
+# 无需 C 编译器：内嵌 WASM 解析器
+CGO_ENABLED=0 go build -o eta .
+```
+
+两种构建均支持 PostgreSQL 上的全部 17 个 `/sql` 操作。使用上面的本地配置时，运行 `./eta server -c .local/config_local.yml` 启动服务。升级、权限和编译缓存配置见[自定义 SQL 接入指南](doc/modules/customsql/development.md)。
+
+#### 在 Linux AMD64 上启用 CGO 构建 AMD64 和 ARM64 程序
+
+同一台 AMD64 构建机可以生成两个架构的 Linux 程序，都使用原生 SQL 解析器。以下命令适用于已安装 [go.mod](go.mod) 指定 Go 版本的 Ubuntu 或 Debian AMD64 主机。
+
+先安装本机 GCC、ARM64 交叉编译器、目标平台的 glibc 开发文件和产物检查工具。
+
+```sh
+sudo apt update
+sudo apt install -y build-essential gcc-aarch64-linux-gnu libc6-dev-arm64-cross file
+```
+
+在仓库根目录执行以下命令。交叉编译时显式启用 CGO，并通过 `CC` 指定目标架构的编译器。
+
+```sh
+# Linux AMD64，本机编译
+CGO_ENABLED=1 GOOS=linux GOARCH=amd64 CC=gcc go build -o eta-amd64 .
+
+# Linux ARM64，交叉编译
+CGO_ENABLED=1 GOOS=linux GOARCH=arm64 CC=aarch64-linux-gnu-gcc go build -o eta-arm64 .
+
+file eta-amd64 eta-arm64
+```
+
+检查 `file` 输出，两个文件都应为 64 位 ELF，`eta-amd64` 显示 `x86-64`，`eta-arm64` 显示 `ARM aarch64`。编译无需 ARM64 主机或 QEMU。验证 `eta-arm64` 能否运行时，请使用 ARM64 主机或模拟器。若产物动态链接 glibc，部署前还需确认目标系统的 glibc 版本满足程序要求。
 
 ## 架构与目录
 
