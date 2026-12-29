@@ -1,6 +1,5 @@
 package oauth2
 
-import "C"
 import (
 	"fmt"
 	"github.com/davycun/eta/pkg/common/caller"
