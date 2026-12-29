@@ -97,7 +97,9 @@ def finish(main, tree, trees, git, read_record):
     check(tree in trees and tree != main and not tree.is_symlink(), "未找到对应独立工作树")
     branch = git("branch", "--show-current", cwd=tree)
     entry = tree / "specs/changes" / tree.name / "readme.md"
-    check(branch and branch != "main" and read_record(entry)["分支"] == branch, "分支和需求不匹配")
+    row = read_record(entry)
+    check(row.get("工作树管理") in (None, "Eta", "手动"), "外部工作树由创建方管理，不能用 finish 移除")
+    check(branch and branch != "main" and row["分支"] == branch, "分支和需求不匹配")
     check(not git("status", "--porcelain", "--untracked-files=all", cwd=tree), "存在未提交或未跟踪文件")
     head = git("rev-parse", "HEAD", cwd=tree)
     check(git("merge-base", head, "refs/remotes/origin/main") == head, "尚未核实该提交已合并")
@@ -113,27 +115,42 @@ def finish(main, tree, trees, git, read_record):
     print(f"已移除 {tree}，保留分支 {branch} 和服务数据")
 
 
-def manage(main, args, git, create, read_record):
+def manage(current, args, git, create, read_record):
     try:
         import fcntl
     except ImportError:
-        raise ValueError("start 和 finish 需要支持 flock 的系统，请改用手动工作树流程") from None
+        raise ValueError("工作树管理需要支持 flock 的系统，请改用手动工作树流程") from None
     common = Path(git("rev-parse", "--path-format=absolute", "--git-common-dir"))
-    check(main / ".git" == common, "请从主仓库运行")
+    main = common.parent
+    adopt = args.command == "adopt"
+    check(main / ".git" == common and main.is_dir(), "未找到标准主仓库")
+    if adopt:
+        check(current != main and (current / ".git").is_file(), "adopt 仅用于独立工作树")
+    else:
+        check(current == main, "请从主仓库运行")
     with (common / "eta-worktrees.lock").open("a") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError:
             raise ValueError("其他会话正在管理工作树，请稍后重试") from None
-        check(git("branch", "--show-current") == "main" and not git("status", "--porcelain", "--untracked-files=all"),
+        if adopt:
+            branch = git("branch", "--show-current", cwd=current)
+            check(branch and branch not in ("main", args.base), "请在独立需求分支运行，不能使用 detached HEAD")
+            check(args.branch is None or args.branch == branch, "adopt 只能登记当前分支")
+            args.branch = branch
+        check(git("branch", "--show-current", cwd=main) == "main" and
+              not git("status", "--porcelain", "--untracked-files=all", cwd=main),
               "主仓库必须位于干净的 main")
-        git("pull", "--ff-only", "--no-autostash", "origin", "main")
-        check(git("rev-parse", "HEAD") == git("rev-parse", "refs/remotes/origin/main"),
+        git("pull", "--ff-only", "--no-autostash", "origin", "main", cwd=main)
+        check(git("rev-parse", "HEAD", cwd=main) == git("rev-parse", "refs/remotes/origin/main"),
               "main 与 origin/main 不一致")
-        trees = [Path(v[9:]) for v in git("worktree", "list", "--porcelain", "-z").split("\0")
-                 if v.startswith("worktree ")]
+        fields = git("worktree", "list", "--porcelain", "-z").split("\0")
+        trees = [Path(v[9:]) for v in fields if v.startswith("worktree ")]
+        if adopt:
+            check(fields.count(f"branch refs/heads/{args.branch}") == 1, "当前分支被多个工作树占用")
         parent = main.with_name(main.name + "-worktrees")
-        check(not parent.is_symlink(), "工作树父目录不能是链接")
+        check(current in trees and main in trees, "请核对当前工作树与主仓库")
+        check(adopt or not parent.is_symlink(), "工作树父目录不能是链接")
         if args.command == "finish":
             check(re.fullmatch(r"[a-z0-9-]+", args.key), "请提供完整需求编号")
             finish(main, parent / args.key, trees, git, read_record)
@@ -148,19 +165,34 @@ def manage(main, args, git, create, read_record):
         if args.issue:
             prefix = f"{args.issue}-"
             for ref in git("for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes/origin").splitlines():
+                if adopt and ref in (f"refs/heads/{args.branch}", f"refs/remotes/origin/{args.branch}"):
+                    continue
                 check(not ref.split("/")[-1].startswith(prefix), f"Issue 已有分支 {ref}")
 
         def destination(key, branch, commit):
-            tree = parent / key
-            check(not tree.exists() and not tree.is_symlink(), f"目录已存在 {tree}")
+            tree = current if adopt else parent / key
+            if adopt:
+                check(not git("status", "--porcelain", "--untracked-files=all", cwd=tree),
+                      "当前工作区不干净，保留已有修改，请先核对需求")
+                check(git("rev-parse", "HEAD", cwd=tree) == commit, "当前提交与基线不一致，请核对起点")
+                path = tree / CONFIG
+                check(not path.parent.is_symlink() and not path.is_symlink() and not path.exists(),
+                      "已有本地配置或链接，请核对来源，不会覆盖")
+            else:
+                check(not tree.exists() and not tree.is_symlink(), f"目录已存在 {tree}")
             config = None if args.no_config else configuration(main, trees, key, args.redis_range)
-            git("worktree", "add", "-b", branch, str(tree), commit)
+            if not adopt:
+                git("worktree", "add", "-b", branch, str(tree), commit)
             print(f"核对分支、current 和写权限后在此目录继续 {tree}")
             check(git("rev-parse", "HEAD", cwd=tree) == commit and
-                  git("branch", "--show-current", cwd=tree) == branch, "新工作树起点不符")
-            setup(tree, config, git)
+                  git("branch", "--show-current", cwd=tree) == branch, "工作树起点不符")
             root = tree / "specs/changes"
             check(root.is_dir() and not root.is_symlink() and not root.parent.is_symlink(), "需求目录异常")
+            check(not (root / key).exists() and not (root / key).is_symlink(), "需求目录已存在")
+            setup(tree, config, git)
             return root
 
-        create(main / "specs/changes", records, args, destination=destination)
+        try:
+            create(main / "specs/changes", records, args, destination=destination)
+        except OSError as exc:
+            raise ValueError(f"登记中断，请核对工作树、配置和需求目录后再接续：{exc}") from exc

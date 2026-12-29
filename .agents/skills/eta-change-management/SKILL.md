@@ -5,7 +5,7 @@ description: 在 Eta 中创建、定位、交接和归档 specs/changes 独立�
 
 # 管理独立需求
 
-先看[使用说明](../../../specs/changes/readme.md)。定位和登记用 [change.py](scripts/change.py)，执行各阶段用 [eta-workflow](../eta-workflow/SKILL.md)。list 和 current 只读。主仓库用 doctor 跨工作树只读巡检。create 只登记需求。phase 更新当前需求阶段和文档。start 和 finish 会同步主仓库并管理独立工作树。
+先看[使用说明](../../../specs/changes/readme.md)。定位和登记用 [change.py](scripts/change.py)，执行各阶段用 [eta-workflow](../eta-workflow/SKILL.md)。list 和 current 只读。主仓库用 doctor 跨工作树只读巡检。create 只登记需求。phase 更新当前需求阶段和文档。start、adopt 和 finish 共用管理锁并同步主仓库。
 
 ## 定位
 
@@ -20,9 +20,12 @@ uv run --no-project --python "$(pyenv which python)" --no-python-downloads .agen
 ## 新需求起点
 
 1. 按[阶段规则](../eta-workflow/SKILL.md#按当前阶段推进)分级。核对当前任务、GitHub Issue、`git status -sb` 和 `git worktree list`。接续已有需求时在原工作树中核对 current，避免切换其他会话的分支。保留已有修改和未跟踪文件。
-2. 在干净的主仓库 main 按[使用说明](../../../specs/changes/readme.md#创建需求)运行 `eta_change start <slug> --owner <负责人> --size <规模>`。有 Issue 时传 --issue。纯文档可用 --no-config。工具串行管理主仓库，先执行 git pull --ff-only origin main，再创建同级独立工作树、配置和需求记录。网络故障、分叉或领先时核对基线，未经确认不改用旧提交。依赖其他需求时传 --base 并记录依赖与合并顺序。
-3. 告知用户新工作树的绝对路径、分支和编号。原会话具备写权限即可继续。新旧会话都要显式指定工作目录，核对路径、分支、current、工作区与唯一写入会话。目标冲突或无权限时停止写入，不退回主仓库修改。配置仅用于本地测试，检查分配范围及外部服务占用。
-4. 维护者确认合并并授权清理后，停止目标会话和服务，在主仓库执行 `eta_change finish <完整编号>`。按[清理说明](../../../specs/changes/readme.md#合并后清理)核对拒绝原因，不强制移除，不删除分支或清空共享资源。
+2. 用户可以在 main 直接开聊。咨询或评审不登记。明确是新独立需求时，由 AI 按[使用说明](../../../specs/changes/readme.md#创建需求)选择入口，无需用户预建目录或另开会话。
+   - 当前在主仓库 main，执行 `eta_change start <slug> --owner <负责人> --size <规模>`。主仓库保持 main，所有开发操作指定输出目录。
+   - 当前是 Orca 等工具预建、干净且空闲的独立分支，执行 `eta_change adopt <slug> --owner <负责人> --size <规模>`，保留目录和分支。先核实归属和唯一写入会话，不能仅凭目录名认领。两个命令有 Issue 时传 --issue，纯文档可用 --no-config，依赖其他需求时传 --base 并记录合并顺序。
+   - 其他需求占用、脱离分支、存在本地改动或配置、起点不符时保留现场。确认是无关新需求后在干净主仓库用 start。若出现重复登记、任务归属不明、管理锁忙、同步失败或部分写入，先核对或重试，避免重复创建。未经确认不改用旧基线。
+3. 告知用户目标绝对路径、分支和编号。核对 current、工作区、配置隔离和写权限后在原对话继续。权限不足时不退回主仓库修改。
+4. 交付前核对本对话每个需求的工作树、分支、未跟踪文件和差异，按授权逐一核对提交、远端分支及 PR。外部工作树由创建方管理。仅对 Eta 管理的工作树，在维护者确认合并并授权清理后，停止目标会话和服务，在主仓库执行 `eta_change finish <完整编号>`。遵循[清理说明](../../../specs/changes/readme.md#合并后清理)。
 
 ## 创建和交接
 

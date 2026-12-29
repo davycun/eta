@@ -6,9 +6,15 @@
 
 ## 创建需求
 
-默认一个需求、一个编号、一个分支、一个独立工作树、同一时间一个主开发会话写入。主仓库 `eta/` 保持在 `main`，开发文件放在同级的 `eta-worktrees/<完整编号>/`。已有需求直接[恢复](#恢复和交接)。
+默认一个需求、一个编号、一个分支、一个独立工作树、同一时间一个主开发会话写入。可以在主仓库 `main` 直接开聊。咨询、评审不创建工作树。明确开始新独立需求时由 AI 选择下表中的入口，原对话核对目录后继续。已有需求直接[恢复](#恢复和交接)。
 
-### 在主仓库开始
+| 当前对话位置 | 新独立需求的处理 |
+| --- | --- |
+| 干净的主仓库 main | 执行 start，创建同级 `eta-worktrees/<完整编号>/`，主仓库不切分支 |
+| 外部工具预建、干净且未关联需求的独立分支 | 在当前目录执行 adopt，保留路径和分支 |
+| 其他需求占用或不符合复用条件 | 保留现场，确认新任务独立后在主仓库执行 start |
+
+### 准备命令
 
 以下命令适用于 macOS 和 Linux。将函数放入自己的 shell 配置或在仓库内定义。uv 使用 pyenv 当前解释器，首次使用需要安装 PyYAML 到 uv 管理的环境。脚本不会修改全局 Python。
 
@@ -21,6 +27,8 @@ git status --short --branch
 git worktree list
 eta_change list
 ```
+
+### 在主仓库开始
 
 先查 GitHub Issue 和现有工作树。下面三种场景按需选一种。示例会创建实际分支和目录。
 
@@ -35,6 +43,19 @@ eta_change start api-notes --owner bob --kind docs --no-config
 3. 原会话有权限时显式指定输出目录继续，也可在该目录新开会话。核对 `pwd`、`git status -sb` 和 `eta_change current`。会话必须能写入该目录，切换 shell 路径不会改变工具的权限或上下文。只在该目录开发、测试、暂存、提交和推送。不要让其他会话同时修改它。
 4. 填写独立的 `specs/changes/<编号>/readme.md`。所有规模先生成入口和 requirements.md（Small 为修复记录），后续按[阶段命令](#阶段命令)生成其余文档。保留编号、Issue、状态、负责人、分支、基线分支、基线提交字段及全角冒号。不要记录凭据。
 5. 若创建过程中出错，先查 `git worktree list` 和输出目录。工具不会强制回滚已创建的工作树或分支。已有分支需要补登记时在相应工作树执行下方手动流程的登记步骤。
+
+### 复用外部工作树
+
+例如 Orca 已为对话准备了 `alice/question`，确认没有其他需求或会话占用后，在该工作树内运行。命令和上面的 start 二选一。
+
+```sh
+eta_change adopt upload-retry --owner alice --kind fix --modules file --size small --title 上传重试
+eta_change current
+```
+
+adopt 在共享管理锁内同步同一克隆的主仓库 main，核对当前分支、基线、Issue 和已有登记。HEAD 必须等于同步后的 main 或指定的本地 --base。分支和目录无需包含需求编号。默认按下节分配独立配置，--no-config 跳过生成。两种模式都拒绝已有本地配置或配置链接。工作树管理字段记录为“外部”，start 记录为“Eta”，create 记录为“手动”。
+
+遇到未提交修改、已有提交、基线不符或配置冲突，保留现场，禁止自动重置、搬迁或覆盖。若已登记，回到对应目录核对 current。归属不明时先核对用户目标。管理锁忙时稍后重试，网络或基线故障先解决同步问题。中途失败时检查配置、需求目录和工作树列表，确认是否已部分写入，避免重复 start 或 adopt。
 
 ### 测试环境
 
@@ -51,7 +72,9 @@ eta_change start api-notes --owner bob --kind docs --no-config
 
 ### 合并后清理
 
-关闭目标会话和服务，确认工作已提交推送、PR 已合并，再在主仓库使用完整编号执行。示例仅针对上面的 #123。
+外部工作树由创建方清理。即使目录恰好位于 Eta 管理目录且名称等于编号，finish 也会拒绝带有外部标记的工作树。旧记录沿用原有检查。
+
+对 Eta 创建的工作树，关闭目标会话和服务，确认工作已提交推送、PR 已合并，再在主仓库使用完整编号执行。示例仅针对上面的 #123。
 
 ```sh
 eta_change finish 123-workflow
@@ -81,7 +104,7 @@ eta_change current
 
 ## 阶段命令
 
-在需求工作树中运行 `eta_change current`，核对入口和当前状态。每次只执行当前满足条件的一步。按[分级规则](../../.agents/skills/eta-workflow/SKILL.md#按当前阶段推进)选择 start 或 create 的 `--size small|medium|large`，默认 large。Quick 可免登记。仅入口含 `流程版本：2` 时使用分级路径。
+在需求工作树中运行 `eta_change current`，核对入口和当前状态。每次只执行当前满足条件的一步。按[分级规则](../../.agents/skills/eta-workflow/SKILL.md#按当前阶段推进)选择 start、adopt 或 create 的 `--size small|medium|large`，默认 large。Quick 可免登记。仅入口含 `流程版本：2` 时使用分级路径。
 
 - Small 填写 requirements.md 后运行 `eta_change phase developing`，随后从下表的测试步骤继续。
 - Medium 填写 requirements.md 后运行 `eta_change phase planning`，不传确认。编写计划后从下表的 plan_review 开始，同时展示需求与计划，联合确认后进入 designing。

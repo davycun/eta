@@ -155,6 +155,99 @@ class ChangeTest(unittest.TestCase):
     def start(self, num, *args, **kwargs):
         return self.cli("start", "demo", "--owner", "alice", "--issue", str(num), *args, **kwargs)
 
+    def test_adopt_existing_workspace(self):
+        import yaml
+        parent = self.origin()
+        self.start(70)
+        tree = self.root.parent / "Orca workspace"
+        self.git("worktree", "add", "-qb", "alice/question", str(tree))
+        before = self.git("worktree", "list", "--porcelain")
+        args = ("adopt", "reuse", "--owner", "alice", "--size", "small")
+        self.cli(*args, cwd=tree / "specs")
+        entry = Path(self.cli("current", cwd=tree))
+        self.assertIn("工作树管理：外部", entry.read_text())
+        self.assertIn("分支：alice/question", entry.read_text())
+        self.assertEqual(before, self.git("worktree", "list", "--porcelain"))
+        report = self.cli("doctor")
+        self.assertIn(entry.parent.name, report)
+        self.assertIn("外部工作树", report)
+        config = tree / ".local/config_local.yml"
+        original = config.read_bytes()
+        self.assertEqual(config.stat().st_mode & 0o777, 0o600)
+        other = yaml.safe_load((parent / "70-demo/.local/config_local.yml").read_text())
+        data = yaml.safe_load(original)
+        for section, field in (("redis", "db"), ("database", "schema"), ("id", "node_id"),
+                               ("server", "port"), ("monitor", "port")):
+            self.assertNotEqual(other[section][field], data[section][field])
+        entry.with_name("requirements.md").write_text("修复目录登记并检查配置隔离。")
+        self.cli("phase", "developing", cwd=tree)
+        self.assertIn("已关联", self.cli(*args, cwd=tree, fails=True))
+        self.assertEqual(config.read_bytes(), original)
+        self.assertEqual(self.git("status", "--porcelain"), "")
+
+    def test_adopt_no_config_and_external_finish(self):
+        parent = self.origin()
+        tree = parent / "42-demo"
+        self.git("worktree", "add", "-qb", "alice/42-demo", str(tree))
+        self.cli("adopt", "demo", "--owner", "alice", "--issue", "42", "--no-config", cwd=tree)
+        self.assertFalse((tree / ".local").exists())
+        self.assertIn("已有分支", self.start(42, fails=True))
+        self.git("-C", str(tree), "add", "specs")
+        self.git("-C", str(tree), "-c", "user.name=Test", "-c", "user.email=test@example.org",
+                 "-c", "commit.gpgsign=false", "commit", "-qm", "external")
+        self.git("push", "-q", "origin", "alice/42-demo:main")
+        self.assertIn("外部工作树", self.cli("finish", "42-demo", fails=True))
+        self.assertTrue(tree.exists())
+
+    def test_adopt_duplicate_branch_and_issue(self):
+        self.origin()
+        tree = self.root.parent / "external"
+        self.git("worktree", "add", "-qb", "alice/demo", str(tree))
+        extra = self.root.parent / "also"
+        self.git("worktree", "add", "-q", "--force", str(extra), "alice/demo")
+        args = ("adopt", "demo", "--owner", "alice", "--issue", "84")
+        self.assertIn("多个工作树", self.cli(*args, cwd=tree, fails=True))
+        self.git("worktree", "remove", str(extra))
+        self.cli(*args, cwd=tree)
+        self.assertIn("已登记", self.start(84, fails=True))
+
+    def test_adopt_rejects_unsafe_targets(self):
+        import fcntl
+        self.origin()
+        tree = self.root.parent / "external"
+        self.git("worktree", "add", "-q", "--detach", str(tree))
+        args = ("adopt", "demo", "--owner", "alice")
+        self.assertIn("独立工作树", self.cli(*args, fails=True))
+        self.assertIn("detached", self.cli(*args, cwd=tree, fails=True))
+        self.git("-C", str(tree), "switch", "-qc", "alice/other")
+        self.assertIn("当前分支", self.cli(*args, "--branch", "other", cwd=tree, fails=True))
+        with (self.root / ".git/eta-worktrees.lock").open("a") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            self.assertIn("其他会话", self.cli(*args, cwd=tree, fails=True))
+        self.git("config", "status.showUntrackedFiles", "no")
+        local = tree / "notes"
+        local.write_text("keep")
+        self.assertIn("不干净", self.cli(*args, cwd=tree, fails=True))
+        self.assertEqual(local.read_text(), "keep")
+        local.unlink()
+        config = tree / ".local/config_local.yml"
+        config.parent.mkdir()
+        config.write_text("keep")
+        self.assertIn("已有本地配置", self.cli(*args, cwd=tree, fails=True))
+        self.assertEqual(config.read_text(), "keep")
+        config.unlink()
+        config.symlink_to(tree / "missing")
+        self.assertIn("链接", self.cli(*args, "--no-config", cwd=tree, fails=True))
+        config.unlink()
+        head = self.git("rev-parse", "HEAD")
+        (self.changes / "readme.md").write_text("new main")
+        self.commit()
+        self.git("push", "-q", "origin", "main")
+        self.assertIn("基线", self.cli(*args, cwd=tree, fails=True))
+        self.assertEqual(self.git("-C", str(tree), "rev-parse", "HEAD"), head)
+        self.assertFalse(config.exists())
+        self.assertEqual(self.cli("list", cwd=tree), "")
+
     def test_isolated_worktrees(self):
         import yaml
         parent = self.origin()

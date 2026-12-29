@@ -162,7 +162,7 @@ def git(*args, cwd=None):
 def read_record(path):
     header = path.read_text(encoding="utf-8").split("\n## ", 1)[0]
     fields = {}
-    for key, value in re.findall(r"^- (编号|状态|分支|负责人|Issue|规模|流程版本|更新日期|执行|合并|验收|验收依据|合并依据|需求版本|计划版本|基线分支|基线提交)：(.*)$", header, re.M):
+    for key, value in re.findall(r"^- (编号|状态|分支|负责人|Issue|规模|流程版本|更新日期|执行|合并|验收|验收依据|合并依据|需求版本|计划版本|工作树管理|基线分支|基线提交)：(.*)$", header, re.M):
         if key in fields:
             raise ValueError(f"{path} 重复字段 {key}")
         fields[key] = value.strip()
@@ -241,7 +241,8 @@ def create(root, records, args, *, destination=None):
     entry = asset("entry").format(key=key, branch=branch, issue=issue, today=today,
                                   base=args.base, commit=commit,
                                   title=args.title, owner=args.owner, kind=args.kind,
-                                  modules=args.modules, size=args.size)
+                                  modules=args.modules, size=args.size,
+                                  management={"start": "Eta", "adopt": "外部"}.get(args.command, "手动"))
     files = {"requirements.md": asset("small" if args.size == "small" else "requirements")}
     files["readme.md"] = entry
     target.mkdir()
@@ -265,10 +266,12 @@ def main():
     new.add_argument("--base", default="main", help="本地基线分支，默认 main")
     new.add_argument("--kind", choices=["feat", "fix", "refactor", "docs", "test", "chore"], default="feat")
     new.add_argument("--size", choices=SIZES, default="large")
-    start = commands.add_parser("start", parents=[new], help="同步 main 并创建独立工作树")
-    start.set_defaults(preview=False, check_base=False)
-    start.add_argument("--redis-range", default="3-15")
-    start.add_argument("--no-config", action="store_true")
+    for command, help_text in (("start", "同步 main 并创建独立工作树"),
+                               ("adopt", "同步 main 并登记当前外部工作树")):
+        action = commands.add_parser(command, parents=[new], help=help_text)
+        action.set_defaults(preview=False, check_base=False)
+        action.add_argument("--redis-range", default="3-15")
+        action.add_argument("--no-config", action="store_true")
     finish = commands.add_parser("finish", help="移除已合并的干净工作树")
     finish.add_argument("key")
     new = commands.add_parser("create", parents=[new])
@@ -293,12 +296,12 @@ def main():
         from doctor import inspect_changes
         inspect_changes(root, git, read_record, TERMINAL)
         return
-    if args.command == "start":
+    if args.command in ("start", "adopt"):
         args.title = args.title or args.slug
         args.modules = args.modules or args.slug
     if args.command == "create" and (not args.title or not args.modules):
         parser.error("create 需要 --title 和 --modules")
-    if args.command in ("start", "finish"):
+    if args.command in ("start", "adopt", "finish"):
         sys.dont_write_bytecode = True
         from worktrees import manage
         manage(root.parent.parent, args, git, create, read_record)
