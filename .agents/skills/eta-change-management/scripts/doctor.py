@@ -19,6 +19,8 @@ def merged(branch, base=None):
 
 def findings(path, row, main_row, active, terminal):
     state = row["状态"]
+    if active and row.get("工作树管理") == "外部":
+        yield "外部工作树由创建方管理"
     if state not in terminal:
         yield "未结束，核对接续点"
         try:
